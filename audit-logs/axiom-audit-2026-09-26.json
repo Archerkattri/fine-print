@@ -1,1 +1,1 @@
-{"allowed":["propext","Classical.choice","Quot.sound"],"audited":1,"axiomsUsed":[],"ok":true,"root":"Contracts","violations":[]}
+{"allowed":["propext","Classical.choice","Quot.sound"],"audited":6,"axiomsUsed":["propext","Quot.sound"],"ok":true,"root":"Contracts","theorems":{"balance_cons_ne":["propext"],"debit_cons_eq":["propext"],"debit_cons_ne":["propext"],"debit_sender_balance":["propext","Quot.sound"],"total_credit":["propext","Quot.sound"],"total_debit":["propext","Quot.sound"]},"violations":[]}

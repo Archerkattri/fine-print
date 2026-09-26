@@ -5,4 +5,5 @@ __pycache__/
 .venv/
 .lake/
 target/
-lake-manifest.json
+# NOTE: lake-manifest.json is intentionally COMMITTED (lean-action CI
+# requires it present; zero-dep manifest is stable).
