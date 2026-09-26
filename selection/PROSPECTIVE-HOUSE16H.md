@@ -23,4 +23,18 @@
 | ridge | 0.898 | 108084.7 | 1140 |
 | rf | 0.896 | 83092.0 | 1140 |
 
-Final n~110 -> binomial se ~2.8pp; read coverage accordingly.
+## Bootstrap CIs (95%, 2000 resamples)
+
+- winner final coverage: 0.902 [0.894, 0.909]
+- winner final mean width: 79280.1 [79280.1, 79280.1]
+
+| select cand | width | 95% CI | coverage | 95% CI |
+|---|---|---|---|---|
+| linear | 112988.8 | [112988.8, 112988.8] | 0.903 | [0.885, 0.920] |
+| ridge | 108084.7 | [108084.7, 108084.7] | 0.898 | [0.880, 0.916] |
+| rf | 83092.0 | [83092.0, 83092.0] | 0.896 | [0.878, 0.913] |
+
+Note: split-conformal widths are constant across rows (one quantile
+shift), so within-test width CIs are points by construction. Selection
+uncertainty lives in the coverage CIs (wide at n=22, tight at n=2848)
+and in the across-split rank (in)stability above.

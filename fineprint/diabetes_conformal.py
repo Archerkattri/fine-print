@@ -16,11 +16,12 @@ CONFIDENCE_LEVEL = 0.9
 
 
 def conformal_fit_eval(X, y, estimator, seed_tr: int, seed_cf: int,
-                       X_te=None, y_te=None) -> dict:
+                       X_te=None, y_te=None, return_rows: bool = False) -> dict:
     """Fit + conformalize on (X, y) splits; eval on given test or holdout.
 
     If X_te/y_te is None, carves an internal test split (legacy behavior).
     Returns coverage/width/counts. Estimator must be a fresh regressor.
+    With return_rows, also includes per-row lists (lo/hi/y) for CIs.
     """
     X_tr, X_rest, y_tr, y_rest = train_test_split(
         X, y, test_size=0.4, random_state=seed_tr)
@@ -41,8 +42,13 @@ def conformal_fit_eval(X, y, estimator, seed_tr: int, seed_cf: int,
     lo, hi = y_pis[:, 0, 0], y_pis[:, 1, 0]
     cov = float(np.mean((y_te >= lo) & (y_te <= hi)))
     width = float(np.mean(hi - lo))
-    return {"coverage": cov, "mean_width": width, "n_test": int(len(y_te)),
-            "n_cal": int(len(y_cf)), "n_train": int(len(y_tr))}
+    out = {"coverage": cov, "mean_width": width, "n_test": int(len(y_te)),
+           "n_cal": int(len(y_cf)), "n_train": int(len(y_tr))}
+    if return_rows:
+        out["rows"] = {"lo": [float(v) for v in lo],
+                       "hi": [float(v) for v in hi],
+                       "y": [float(v) for v in np.asarray(y_te).reshape(-1)]}
+    return out
 
 
 def run_diabetes_split_conformal(

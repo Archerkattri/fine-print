@@ -60,12 +60,50 @@ def prospective_splits(seed: int = SPLIT_SEED, n: int = 442) -> dict[str, np.nda
     return out
 
 
-def _score_table(X, y, idx, seed_base: int) -> dict[str, dict]:
+def _score_table(X, y, idx, seed_base: int,
+               return_rows: bool = False) -> dict[str, dict]:
     return {
         name: conformal_fit_eval(
             X[idx], y[idx], make_estimator(name),
-            seed_tr=seed_base, seed_cf=seed_base + 1)
+            seed_tr=seed_base, seed_cf=seed_base + 1,
+            return_rows=return_rows)
         for name in CANDIDATES
+    }
+
+
+def locked_final_eval(X, y, splits, winner: str, seed: int,
+                      return_rows: bool = False) -> dict:
+    """Refit winner on DEV+SELECT pool, evaluate once on FINAL rows."""
+    pool = np.sort(np.concatenate([splits["dev"], splits["select"]]))
+    return conformal_fit_eval(
+        X[pool], y[pool], make_estimator(winner),
+        seed_tr=seed + 20, seed_cf=seed + 21,
+        X_te=X[splits["final"]], y_te=y[splits["final"]],
+        return_rows=return_rows)
+
+
+def bootstrap_cis(rows: dict, n_boot: int = 2000, seed: int = 0) -> dict:
+    """Percentile bootstrap CIs (95%) for coverage + mean width."""
+    lo = np.asarray(rows["lo"], dtype=float)
+    hi = np.asarray(rows["hi"], dtype=float)
+    y = np.asarray(rows["y"], dtype=float)
+    covered = ((y >= lo) & (y <= hi)).astype(float)
+    widths = hi - lo
+    rng = np.random.default_rng(seed)
+    n = len(y)
+    covs, mws = np.empty(n_boot), np.empty(n_boot)
+    for b in range(n_boot):
+        i = rng.integers(0, n, n)
+        covs[b] = covered[i].mean()
+        mws[b] = widths[i].mean()
+    return {
+        "coverage": (float(covered.mean()),
+                     float(np.percentile(covs, 2.5)),
+                     float(np.percentile(covs, 97.5))),
+        "mean_width": (float(widths.mean()),
+                       float(np.percentile(mws, 2.5)),
+                       float(np.percentile(mws, 97.5))),
+        "n_boot": n_boot,
     }
 
 
@@ -101,11 +139,7 @@ def run_prospective(seed: int = SPLIT_SEED, dataset: str = "diabetes") -> dict:
     sel_rank = rank_candidates(sel_table)
     winner = sel_rank[0]
     # Locked final: refit winner on DEV+SELECT pool, evaluate once on FINAL.
-    pool = np.sort(np.concatenate([dev_idx, sel_idx]))
-    final_out = conformal_fit_eval(
-        X[pool], y[pool], make_estimator(winner),
-        seed_tr=seed + 20, seed_cf=seed + 21,
-        X_te=X[fin_idx], y_te=y[fin_idx])
+    final_out = locked_final_eval(X, y, splits, winner, seed)
     return {
         "seed": seed,
         "dataset": dataset,

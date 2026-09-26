@@ -1,8 +1,56 @@
-# P1 — Lean contracts + calibration
+# fine-print — Lean contracts + calibration (P1)
 
-Spec: `laptop-projects-research/REFINEMENT-PERSONAL-V4-2026-09-17.md` (P1 final).
-Pins: Lean v4.34.0, elan v4.2.4, rustc 1.98.1, mapie==1.5.0 (+ sklearn 1.9.1 /
+**What it does:** two halves with one discipline (prove it or measure it).
+
+1. **Budget-ledger contracts** (Lean 4, mathlib-free, CI-enforced): total /
+   balance / credit / debit with machine-checked conservation —
+   `total_credit`, `total_debit`, `debit_sender_balance`. Debit takes a
+   sufficiency proof, so overspend is unrepresentable (no silent no-op).
+   A Rust crate mirrors the ledger as executable contracts.
+2. **Calibration selection** (MAPIE, application only — zero method
+   novelty): split-conformal intervals, LTT risk control, FWER checks,
+   and a prospective dev/select/final gate that picks a conformal
+   variant on select data and evaluates it ONCE on locked final data.
+
+**What it does NOT claim:** no CP/LTT/FWER method novelty; no benchmark
+claims off probcal numbers; calibration ranks at diabetes-N are
+unstable (measured, reported as a finding).
+
+## Layout
+
+- `contracts/` — Lake project: `Contracts/Ledger.lean` (proofs),
+  axiom-audit clean (`propext` + `Quot.sound` only), no sorry
+- `rust-contracts/` — ledger mirror (`cargo test`)
+- `fineprint/diabetes_conformal.py` — split-conformal core (MAPIE v1 API)
+- `fineprint/ltt_diabetes.py` — LTT FPR control + synthetic FWER
+- `fineprint/prospective.py` — prospective gate (dev/select/final ranks,
+  locked final, bootstrap CIs, ECE baseline)
+- `fineprint/openml_house.py` — the ONE OpenML set (house_16H, hashed)
+- `selection/` — SHA256SUMS, HASHES.md, OPENML.md, PROSPECTIVE[-HOUSE16H].md
+- `audit-logs/` — axiom-audit JSON; `scripts/` — hash + report runners
+- `tests/` — 14-test suite (gates, LTT/FWER, prospective, OpenML)
+
+## Results (selection/)
+
+- Diabetes prospective: ranks FLIP dev→select (n=22 select-test);
+  locked final coverage 0.892 @ 0.90 (n=111)
+- house_16H prospective: ranks STABLE (rf/ridge/linear both splits);
+  locked final coverage 0.902 @ 0.90 (n=5696) + bootstrap CIs
+- LTT selects valid FPR thresholds; synthetic FWER controlled
+
+## Run
+
+```bash
+# Lean (CI also runs leanchecker + axiom-audit)
+export PATH="$HOME/.elan/bin:$PATH" && cd contracts && lake build
+# Rust (Linux target dir!)
+cd rust-contracts && CARGO_TARGET_DIR=/tmp/fp-target cargo test
+# Calibration
+/home/krishi/.feasibility/venvs/p1proj/bin/python -m pytest tests/ -q
+PYTHONPATH=. /home/krishi/.feasibility/venvs/p1proj/bin/python scripts/run_prospective_calibration.py --dataset house_16H
+```
+
+Pins: Lean v4.34.0, elan, rustc 1.98.1, `mapie==1.5.0` (+ sklearn 1.9.1 /
 numpy 2.5.3 / scipy 1.18.1 / joblib 1.6.0). Mathlib-free (CI-enforced).
-Calib env (Linux FS): `/home/krishi/.feasibility/venvs/p1proj`.
-Rust builds: set CARGO_TARGET_DIR to Linux FS (DrvFs target/ is slow).
 LTT cite: Ann. Appl. Stat. 19(2), 2025, DOI 10.1214/24-AOAS1998.
+Spec: V4 P1 final (research repo).

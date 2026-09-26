@@ -2,7 +2,14 @@
 import argparse
 from pathlib import Path
 
-from fineprint.prospective import run_prospective
+from fineprint.prospective import (
+    _score_table,
+    bootstrap_cis,
+    load_dataset,
+    locked_final_eval,
+    prospective_splits,
+    run_prospective,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -40,7 +47,50 @@ def main() -> None:
         f"n_test={out['ece_baseline']['n_test']}\n\n"
         + table("Dev", out["dev_table"])
         + "\n" + table("Select", out["select_table"])
-        + "\nFinal n~110 -> binomial se ~2.8pp; read coverage accordingly.\n")
+        + "\n" + ci_section(args.dataset, out))
+    suffix = "" if args.dataset == "diabetes" else "-HOUSE16H"
+    (ROOT / "selection" / f"PROSPECTIVE{suffix}.md").write_text(rep)
+    print(rep)
+
+
+def ci_section(dataset: str, out: dict) -> str:
+    """Bootstrap CIs: winner final + select-split width CIs per candidate.
+
+    Recomputes rows deterministically (same seeds as run_prospective);
+    values match the tables above by construction.
+    """
+    seed = out["seed"]
+    X, y = load_dataset(dataset)
+    splits = prospective_splits(seed, len(X))
+    sel_rows = _score_table(X, y, splits["select"], seed + 10, return_rows=True)
+    fin_rows = locked_final_eval(X, y, splits, out["winner"], seed,
+                                 return_rows=True)
+    fin_ci = bootstrap_cis(fin_rows["rows"])
+    c, w = fin_ci["coverage"], fin_ci["mean_width"]
+    lines = [
+        "## Bootstrap CIs (95%, 2000 resamples)",
+        "",
+        f"- winner final coverage: {c[0]:.3f} [{c[1]:.3f}, {c[2]:.3f}]",
+        f"- winner final mean width: {w[0]:.1f} [{w[1]:.1f}, {w[2]:.1f}]",
+        "",
+        "| select cand | width | 95% CI | coverage | 95% CI |",
+        "|---|---|---|---|---|",
+    ]
+    for cand, m in sel_rows.items():
+        ci = bootstrap_cis(m["rows"])
+        cc, ww = ci["coverage"], ci["mean_width"]
+        lines.append(
+            f"| {cand} | {ww[0]:.1f} | [{ww[1]:.1f}, {ww[2]:.1f}] | "
+            f"{cc[0]:.3f} | [{cc[1]:.3f}, {cc[2]:.3f}] |")
+    lines += [
+        "",
+        "Note: split-conformal widths are constant across rows (one quantile",
+        "shift), so within-test width CIs are points by construction. Selection",
+        "uncertainty lives in the coverage CIs (wide at n=22, tight at n=2848)",
+        "and in the across-split rank (in)stability above.",
+        "",
+    ]
+    return "\n".join(lines)
     suffix = "" if args.dataset == "diabetes" else "-HOUSE16H"
     (ROOT / "selection" / f"PROSPECTIVE{suffix}.md").write_text(rep)
     print(rep)
