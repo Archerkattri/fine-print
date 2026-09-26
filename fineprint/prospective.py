@@ -25,6 +25,17 @@ SPLIT_SEED = 7
 COVERAGE_FLOOR = 0.87  # select among candidates clearing this on select
 
 
+def load_dataset(name: str):
+    if name == "diabetes":
+        return load_diabetes(return_X_y=True)
+    if name == "house_16H":
+        from fineprint.openml_house import load_house
+
+        X, y, _ = load_house()
+        return X, y
+    raise KeyError(name)
+
+
 def make_estimator(name: str):
     if name == "linear":
         return LinearRegression()
@@ -38,10 +49,9 @@ def make_estimator(name: str):
 CANDIDATES = ("linear", "ridge", "rf")
 
 
-def prospective_splits(seed: int = SPLIT_SEED) -> dict[str, np.ndarray]:
+def prospective_splits(seed: int = SPLIT_SEED, n: int = 442) -> dict[str, np.ndarray]:
     """Disjoint dev/select/final row indices (50/25/25) + sha record."""
-    X, _ = load_diabetes(return_X_y=True)
-    idx = np.arange(len(X))
+    idx = np.arange(n)
     dev, rest = train_test_split(idx, test_size=0.5, random_state=seed)
     sel, final = train_test_split(rest, test_size=0.5, random_state=seed + 1)
     out = {"dev": np.sort(dev), "select": np.sort(sel), "final": np.sort(final)}
@@ -68,11 +78,9 @@ def rank_candidates(table: dict[str, dict]) -> list[str]:
     return sorted(table, key=key)
 
 
-def ece_baseline(seed: int = SPLIT_SEED) -> dict:
-    """ECE of logistic regression on binarized diabetes (dev split)."""
-    X, y = load_diabetes(return_X_y=True)
+def ece_baseline(X, y, idx, seed: int = SPLIT_SEED) -> dict:
+    """ECE of logistic regression on median-binarized target (dev idx)."""
     yb = (y > np.median(y)).astype(int)
-    idx = prospective_splits(seed)["dev"]
     X_tr, X_te, y_tr, y_te = train_test_split(
         X[idx], yb[idx], test_size=0.3, random_state=seed)
     clf = LogisticRegression(max_iter=5000).fit(X_tr, y_tr)
@@ -81,9 +89,9 @@ def ece_baseline(seed: int = SPLIT_SEED) -> dict:
     return {"ece": ece, "n_test": int(len(y_te))}
 
 
-def run_prospective(seed: int = SPLIT_SEED) -> dict:
-    X, y = load_diabetes(return_X_y=True)
-    splits = prospective_splits(seed)
+def run_prospective(seed: int = SPLIT_SEED, dataset: str = "diabetes") -> dict:
+    X, y = load_dataset(dataset)
+    splits = prospective_splits(seed, len(X))
     dev_idx, sel_idx, fin_idx = splits["dev"], splits["select"], splits["final"]
     sets = [set(dev_idx), set(sel_idx), set(fin_idx)]
     assert all(len(a & b) == 0 for i, a in enumerate(sets) for b in sets[i + 1:])
@@ -100,6 +108,7 @@ def run_prospective(seed: int = SPLIT_SEED) -> dict:
         X_te=X[fin_idx], y_te=y[fin_idx])
     return {
         "seed": seed,
+        "dataset": dataset,
         "split_sha256": splits["sha256"],
         "n": {k: int(len(splits[k])) for k in ("dev", "select", "final")},
         "confidence_level": CONFIDENCE_LEVEL,
@@ -111,5 +120,5 @@ def run_prospective(seed: int = SPLIT_SEED) -> dict:
         "winner": winner,
         "winner_stable": bool(dev_rank[0] == winner),
         "final": final_out,
-        "ece_baseline": ece_baseline(seed),
+        "ece_baseline": ece_baseline(X, y, dev_idx, seed),
     }

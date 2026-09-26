@@ -27,5 +27,8 @@ def test_prospective_deterministic_valid():
 
 
 def test_ece_baseline_finite():
-    out = ece_baseline()
+    from sklearn.datasets import load_diabetes
+
+    X, y = load_diabetes(return_X_y=True)
+    out = ece_baseline(X, y, prospective_splits()["dev"])
     assert 0.0 <= out["ece"] <= 1.0 and out["n_test"] > 0

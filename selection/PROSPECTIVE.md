@@ -1,6 +1,6 @@
 # P1 prospective calibration gate
 
-- seed: 7; split sha256: 278322a290b161565505d78a5e28a085c5ca794cd648cd8a86971a23d6e9c9e0
+- dataset: diabetes; seed: 7; split sha256: 278322a290b161565505d78a5e28a085c5ca794cd648cd8a86971a23d6e9c9e0
 - n: {'dev': 221, 'select': 110, 'final': 111}; confidence level: 0.9; coverage floor: 0.87
 - dev rank: ['ridge', 'linear', 'rf']; select rank: ['rf', 'ridge', 'linear']
 - winner (on select): rf; dev-winner stable: False
