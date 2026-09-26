@@ -15,16 +15,22 @@ RANDOM_STATE_CF = 1
 CONFIDENCE_LEVEL = 0.9
 
 
-def run_diabetes_split_conformal(
-    seed_tr: int = RANDOM_STATE_TR, seed_cf: int = RANDOM_STATE_CF,
-) -> dict:
-    X, y = load_diabetes(return_X_y=True)
+def conformal_fit_eval(X, y, estimator, seed_tr: int, seed_cf: int,
+                       X_te=None, y_te=None) -> dict:
+    """Fit + conformalize on (X, y) splits; eval on given test or holdout.
+
+    If X_te/y_te is None, carves an internal test split (legacy behavior).
+    Returns coverage/width/counts. Estimator must be a fresh regressor.
+    """
     X_tr, X_rest, y_tr, y_rest = train_test_split(
         X, y, test_size=0.4, random_state=seed_tr)
-    X_cf, X_te, y_cf, y_te = train_test_split(
-        X_rest, y_rest, test_size=0.5, random_state=seed_cf)
+    if X_te is None:
+        X_cf, X_te, y_cf, y_te = train_test_split(
+            X_rest, y_rest, test_size=0.5, random_state=seed_cf)
+    else:
+        X_cf, y_cf = X_rest, y_rest
     mapie = SplitConformalRegressor(
-        estimator=LinearRegression(),
+        estimator=estimator,
         confidence_level=CONFIDENCE_LEVEL,
         prefit=False,
     )
@@ -37,3 +43,10 @@ def run_diabetes_split_conformal(
     width = float(np.mean(hi - lo))
     return {"coverage": cov, "mean_width": width, "n_test": int(len(y_te)),
             "n_cal": int(len(y_cf)), "n_train": int(len(y_tr))}
+
+
+def run_diabetes_split_conformal(
+    seed_tr: int = RANDOM_STATE_TR, seed_cf: int = RANDOM_STATE_CF,
+) -> dict:
+    X, y = load_diabetes(return_X_y=True)
+    return conformal_fit_eval(X, y, LinearRegression(), seed_tr, seed_cf)
