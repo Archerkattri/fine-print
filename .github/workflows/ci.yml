@@ -1,0 +1,23 @@
+name: CI
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: p1-lean-calibration/contracts
+    steps:
+      - uses: actions/checkout@v4
+      # SHA pin resolved 2026-09-26 via git ls-remote (v1 tag; HEAD 96e06131
+      # at resolve time). Re-resolve if CI shape changes; record here.
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          auto-config: true
+          leanchecker: "true"
+          axiom-audit: "true"

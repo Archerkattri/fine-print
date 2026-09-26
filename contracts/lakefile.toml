@@ -1,0 +1,10 @@
+name = "contracts"
+version = "0.1.0"
+defaultTargets = ["contracts"]
+
+[[lean_lib]]
+name = "Contracts"
+
+[[lean_exe]]
+name = "contracts"
+root = "Main"
