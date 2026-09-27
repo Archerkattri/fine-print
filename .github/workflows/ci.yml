@@ -21,8 +21,11 @@ jobs:
           leanchecker: "true"
           axiom-audit: "true"
           lake-package-directory: contracts
-          # nanoda: independent Rust kernel re-check (V4 wiring-time
-          # item). allow-sorry=false: this repo has zero sorry and
-          # intends to keep it that way (leanchecker agrees).
-          nanoda: "true"
-          nanoda-allow-sorry: "false"
+          # nanoda: OFF (measured 2026-09-27, run 36348029282). The
+          # detector greps lakefile.toml for a [package] table, but
+          # Lake 5.0 rejects [package] ("cannot redefine package.name":
+          # top-level keys ARE the package table now) — mutually
+          # exclusive at this action pin + toolchain. It would also pass
+          # the package name ("contracts") where lean4export needs the
+          # module ("Contracts"). Revisit on action updates; leanchecker
+          # + axiom-audit remain the enforcement gates.
