@@ -47,3 +47,14 @@ def test_bootstrap_cis_contain_point_and_deterministic():
     assert a["coverage"][1] <= a["coverage"][0] <= a["coverage"][2]
     assert a["mean_width"][1] <= a["mean_width"][0] <= a["mean_width"][2]
     assert 0.0 <= a["coverage"][1] and a["coverage"][2] <= 1.0
+
+
+def test_winners_by_seed_mechanics():
+    from fineprint.prospective import CANDIDATES, winners_by_seed
+    a = winners_by_seed("diabetes", seeds=(7, 11))
+    b = winners_by_seed("diabetes", seeds=(7, 11))
+    assert a == b
+    assert set(a["win_counts"]) <= set(CANDIDATES)
+    assert sum(a["win_counts"].values()) == 2
+    assert all(v["winner"] in v["select_rank"] for k, v in a.items()
+               if k != "win_counts")

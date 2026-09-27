@@ -38,3 +38,15 @@ Note: split-conformal widths are constant across rows (one quantile
 shift), so within-test width CIs are points by construction. Selection
 uncertainty lives in the coverage CIs (wide at n=22, tight at n=2848)
 and in the across-split rank (in)stability above.
+
+## Seed stability (select-split winner per repartition)
+
+| seed | winner | rank |
+|---|---|---|
+| 7 | rf | rf,ridge,linear |
+| 11 | rf | rf,linear,ridge |
+| 23 | linear | linear,ridge,rf |
+| 42 | linear | linear,rf,ridge |
+| 99 | linear | linear,ridge,rf |
+
+- win counts: {'rf': 2, 'linear': 3} (n_seeds=5)

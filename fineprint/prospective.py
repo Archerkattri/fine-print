@@ -116,6 +116,25 @@ def rank_candidates(table: dict[str, dict]) -> list[str]:
     return sorted(table, key=key)
 
 
+def winners_by_seed(dataset: str, seeds=(7, 11, 23, 42, 99)) -> dict:
+    """Select-split winner per split-seed: quantifies rank stability.
+
+    Each seed repartitions dev/select/final; the select table is
+    rescored and ranked. Stable selection => one winner everywhere.
+    """
+    X, y = load_dataset(dataset)
+    out = {}
+    for seed in seeds:
+        splits = prospective_splits(seed, len(X))
+        rank = rank_candidates(_score_table(X, y, splits["select"], seed + 10))
+        out[seed] = {"select_rank": rank, "winner": rank[0]}
+    wins: dict[str, int] = {}
+    for v in out.values():
+        wins[v["winner"]] = wins.get(v["winner"], 0) + 1
+    out["win_counts"] = wins
+    return out
+
+
 def ece_baseline(X, y, idx, seed: int = SPLIT_SEED) -> dict:
     """ECE of logistic regression on median-binarized target (dev idx)."""
     yb = (y > np.median(y)).astype(int)

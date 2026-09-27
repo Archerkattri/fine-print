@@ -21,3 +21,8 @@ jobs:
           leanchecker: "true"
           axiom-audit: "true"
           lake-package-directory: contracts
+          # nanoda: independent Rust kernel re-check (V4 wiring-time
+          # item). allow-sorry=false: this repo has zero sorry and
+          # intends to keep it that way (leanchecker agrees).
+          nanoda: "true"
+          nanoda-allow-sorry: "false"

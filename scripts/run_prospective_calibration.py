@@ -9,6 +9,7 @@ from fineprint.prospective import (
     locked_final_eval,
     prospective_splits,
     run_prospective,
+    winners_by_seed,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -47,7 +48,8 @@ def main() -> None:
         f"n_test={out['ece_baseline']['n_test']}\n\n"
         + table("Dev", out["dev_table"])
         + "\n" + table("Select", out["select_table"])
-        + "\n" + ci_section(args.dataset, out))
+        + "\n" + ci_section(args.dataset, out)
+        + "\n" + seed_section(args.dataset))
     suffix = "" if args.dataset == "diabetes" else "-HOUSE16H"
     (ROOT / "selection" / f"PROSPECTIVE{suffix}.md").write_text(rep)
     print(rep)
@@ -90,6 +92,26 @@ def ci_section(dataset: str, out: dict) -> str:
         "and in the across-split rank (in)stability above.",
         "",
     ]
+    return "\n".join(lines)
+
+
+def seed_section(dataset: str) -> str:
+    """Select-split winners across 5 split-seeds: stability quantified."""
+    out = winners_by_seed(dataset)
+    seeds = [k for k in out if k != "win_counts"]
+    lines = [
+        "## Seed stability (select-split winner per repartition)",
+        "",
+        "| seed | winner | rank |",
+        "|---|---|---|",
+    ]
+    for s in seeds:
+        lines.append(
+            f"| {s} | {out[s]['winner']} | {','.join(out[s]['select_rank'])} |")
+    lines += ["",
+              f"- win counts: {out['win_counts']} "
+              f"(n_seeds={len(seeds)})",
+              ""]
     return "\n".join(lines)
     suffix = "" if args.dataset == "diabetes" else "-HOUSE16H"
     (ROOT / "selection" / f"PROSPECTIVE{suffix}.md").write_text(rep)
