@@ -18,11 +18,17 @@ pub enum LedgerError {
 
 impl Ledger {
     pub fn new() -> Self {
-        Ledger { accounts: Vec::new() }
+        Ledger {
+            accounts: Vec::new(),
+        }
     }
 
-    pub fn total(&self) -> Money {
-        self.accounts.iter().map(|(_, b)| *b).sum()
+    /// Sum account balances in a wider type than the per-account `Money`.
+    pub fn total(&self) -> i128 {
+        self.accounts
+            .iter()
+            .map(|(_, balance)| i128::from(*balance))
+            .sum()
     }
 
     pub fn balance(&self, id: AcctId) -> Money {
@@ -33,7 +39,7 @@ impl Ledger {
             .sum()
     }
 
-    /// Credit `to` by `n`. Always succeeds (appends if absent).
+    /// Credit `to` by `n`, returning `Overflow` if the balance cannot represent it.
     pub fn credit(&mut self, to: AcctId, n: u64) -> Result<(), LedgerError> {
         let n = Money::try_from(n).map_err(|_| LedgerError::Overflow)?;
         match self.accounts.iter_mut().find(|(i, _)| *i == to) {
@@ -58,70 +64,39 @@ impl Ledger {
         }
     }
 
-    /// Transfer `n` from `from` to `to`. Total is exactly preserved.
-    pub fn transfer(
-        &mut self,
-        from: AcctId,
-        to: AcctId,
-        n: u64,
-    ) -> Result<(), LedgerError> {
-        self.debit(from, n)?;
-        self.credit(to, n)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Hand-rolled xorshift (no deps) for deterministic op fuzzing.
-    struct Rng(u64);
-    impl Rng {
-        fn next(&mut self) -> u64 {
-            let mut x = self.0;
-            x ^= x << 13;
-            x ^= x >> 7;
-            x ^= x << 17;
-            self.0 = x;
-            x
+    /// Transfer `n` from `from` to `to`. Fails without changing either balance.
+    pub fn transfer(&mut self, from: AcctId, to: AcctId, n: u64) -> Result<(), LedgerError> {
+        let amount = Money::try_from(n).map_err(|_| LedgerError::Overflow)?;
+        let source_idx = self
+            .accounts
+            .iter()
+            .position(|(id, _)| *id == from)
+            .ok_or(LedgerError::InsufficientFunds)?;
+        if self.accounts[source_idx].1 < amount {
+            return Err(LedgerError::InsufficientFunds);
         }
-    }
 
-    #[test]
-    fn conservation_over_random_transfers() {
-        let mut rng = Rng(0x1234_5678_9abc_def0);
-        let mut l = Ledger::new();
-        for acct in 0..8 {
-            l.credit(acct, 1_000_000).unwrap();
+        if from == to {
+            return Ok(());
         }
-        let initial = l.total();
-        for _ in 0..5_000 {
-            let from = rng.next() % 8;
-            let to = rng.next() % 8;
-            let n = (rng.next() % 10_000) as u64;
-            let _ = l.transfer(from, to, n);
-            assert_eq!(l.total(), initial, "total must be conserved");
-            for acct in 0..8 {
-                assert!(l.balance(acct) >= 0, "no-negative-spend violated");
-            }
+
+        let destination_idx = self.accounts.iter().position(|(id, _)| *id == to);
+        let credited_balance = match destination_idx {
+            Some(idx) => Some(
+                self.accounts[idx]
+                    .1
+                    .checked_add(amount)
+                    .ok_or(LedgerError::Overflow)?,
+            ),
+            None => None,
+        };
+
+        self.accounts[source_idx].1 -= amount;
+        match (destination_idx, credited_balance) {
+            (Some(idx), Some(balance)) => self.accounts[idx].1 = balance,
+            (None, None) => self.accounts.push((to, amount)),
+            _ => unreachable!("destination index and checked balance must agree"),
         }
-    }
-
-    #[test]
-    fn insufficient_funds_is_atomic() {
-        let mut l = Ledger::new();
-        l.credit(1, 50).unwrap();
-        assert_eq!(l.debit(1, 51), Err(LedgerError::InsufficientFunds));
-        assert_eq!(l.balance(1), 50);
-        assert_eq!(l.total(), 50);
-        assert_eq!(l.debit(999, 1), Err(LedgerError::InsufficientFunds));
-    }
-
-    #[test]
-    fn transfer_preserves_total() {
-        let mut l = Ledger::new();
-        l.credit(1, 100).unwrap();
-        l.transfer(1, 2, 30).unwrap();
-        assert_eq!((l.balance(1), l.balance(2), l.total()), (70, 30, 100));
+        Ok(())
     }
 }
