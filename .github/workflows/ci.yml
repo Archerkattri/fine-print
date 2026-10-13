@@ -10,7 +10,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       # SHA pin resolved 2026-09-26 via git ls-remote (v1 tag; HEAD 96e06131
       # at resolve time). Re-resolve if CI shape changes; record here.
       # lake-package-directory: lake project lives in contracts/ (root has
@@ -36,7 +36,7 @@ jobs:
       run:
         working-directory: rust-contracts
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f
         with:
           toolchain: 1.98.1
