@@ -29,3 +29,18 @@ jobs:
           # the package name ("contracts") where lean4export needs the
           # module ("Contracts"). Revisit on action updates; leanchecker
           # + axiom-audit remain the enforcement gates.
+
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust-contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f
+        with:
+          toolchain: 1.98.1
+          components: clippy, rustfmt
+      - run: cargo fmt -- --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo check --locked

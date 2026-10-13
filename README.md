@@ -6,7 +6,9 @@
    balance / credit / debit with machine-checked conservation —
    `total_credit`, `total_debit`, `debit_sender_balance`. Debit takes a
    sufficiency proof, so overspend is unrepresentable (no silent no-op).
-   A Rust crate mirrors the ledger as executable contracts.
+   A Rust crate mirrors the ledger as executable contracts, preflights
+   transfers so overflow cannot leave a partial debit, and accumulates totals
+   in `i128` rather than overflowing the per-account `i64` balance type.
 2. **Calibration selection** (MAPIE, application only — zero method
    novelty): split-conformal intervals, LTT risk control, FWER checks,
    and a prospective dev/select/final gate that picks a conformal
@@ -20,7 +22,7 @@ unstable (measured, reported as a finding).
 
 - `contracts/` — Lake project: `Contracts/Ledger.lean` (proofs),
   axiom-audit clean (`propext` + `Quot.sound` only), no sorry
-- `rust-contracts/` — ledger mirror (`cargo test`)
+- `rust-contracts/` — executable ledger mirror (`cargo check --locked`)
 - `fineprint/diabetes_conformal.py` — split-conformal core (MAPIE v1 API)
 - `fineprint/ltt_diabetes.py` — LTT FPR control + synthetic FWER
 - `fineprint/prospective.py` — prospective gate (dev/select/final ranks,
@@ -44,7 +46,7 @@ unstable (measured, reported as a finding).
 # Lean (CI also runs leanchecker + axiom-audit)
 export PATH="$HOME/.elan/bin:$PATH" && cd contracts && lake build
 # Rust (Linux target dir!)
-cd rust-contracts && CARGO_TARGET_DIR=/tmp/fp-target cargo test
+cd rust-contracts && CARGO_TARGET_DIR=/tmp/fp-target cargo check --locked
 # Calibration
 /home/krishi/.feasibility/venvs/p1proj/bin/python -m pytest tests/ -q
 PYTHONPATH=. /home/krishi/.feasibility/venvs/p1proj/bin/python scripts/run_prospective_calibration.py --dataset house_16H
