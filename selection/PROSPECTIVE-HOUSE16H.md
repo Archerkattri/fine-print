@@ -1,43 +1,45 @@
 # P1 prospective calibration gate
 
-- dataset: house_16H; seed: 7; split sha256: 97a06163d7d462f202a8d7b8162e3ce8909f457d37182af0bb537f6bbffc56f9
-- n: {'dev': 11392, 'select': 5696, 'final': 5696}; confidence level: 0.9; coverage floor: 0.87
+- dataset: house_16H; seed: 7; split sha256: 26f69ab5057760255369bcc2f5df109e75e2664240dc724eaa8441632cb50b35
+- dataset manifest: {'name': 'house_16H', 'source': 'OpenML', 'data_id': 574, 'version': 1, 'openml_md5': 'f91f984acadd75e0c1400aaadcb94c35', 'sha256_download_bytes': '5d0788e492b59aa7cc87b79927f2b747346a6ed88d9424796fc2349ebd5cb0f7', 'licence': 'Public'}
+- n: {'dev': 9113, 'select': 4557, 'calibration': 4557, 'final': 4557}; confidence level: 0.9; coverage floor: 0.87
 - dev rank: ['rf', 'ridge', 'linear']; select rank: ['rf', 'ridge', 'linear']
 - winner (on select): rf; dev-winner stable: True
-- LOCKED FINAL: coverage=0.902 width=79280.1 n_test=5696 (single evaluation)
-- ECE baseline (logreg, binarized, dev): 0.2324 n_test=3418
+- LOCKED FINAL: coverage=0.905 width=78904.0 n_test=4557 (single evaluation)
+- ECE baseline (logreg, binarized, dev): 0.2355 n_test=2734
 
 ## Dev table
 
 | cand | coverage | mean_width | n_test |
 |---|---|---|---|
-| linear | 0.907 | 115590.8 | 2279 |
-| ridge | 0.900 | 109294.9 | 2279 |
-| rf | 0.914 | 85640.0 | 2279 |
+| linear | 0.899 | 113896.8 | 1823 |
+| ridge | 0.899 | 107793.9 | 1823 |
+| rf | 0.899 | 83608.0 | 1823 |
 
 ## Select table
 
 | cand | coverage | mean_width | n_test |
 |---|---|---|---|
-| linear | 0.903 | 112988.8 | 1140 |
-| ridge | 0.898 | 108084.7 | 1140 |
-| rf | 0.896 | 83092.0 | 1140 |
+| linear | 0.877 | 116497.2 | 912 |
+| ridge | 0.880 | 105320.9 | 912 |
+| rf | 0.928 | 99484.0 | 912 |
 
 ## Bootstrap CIs (95%, 2000 resamples)
 
-- winner final coverage: 0.902 [0.894, 0.909]
-- winner final mean width: 79280.1 [79280.1, 79280.1]
+- winner final coverage: 0.905 [0.897, 0.914]
+- winner final mean width: 78904.0 [78904.0, 78904.0]
 
 | select cand | width | 95% CI | coverage | 95% CI |
 |---|---|---|---|---|
-| linear | 112988.8 | [112988.8, 112988.8] | 0.903 | [0.885, 0.920] |
-| ridge | 108084.7 | [108084.7, 108084.7] | 0.898 | [0.880, 0.916] |
-| rf | 83092.0 | [83092.0, 83092.0] | 0.896 | [0.878, 0.913] |
+| linear | 116497.2 | [116497.2, 116497.2] | 0.877 | [0.856, 0.898] |
+| ridge | 105320.9 | [105320.9, 105320.9] | 0.880 | [0.859, 0.900] |
+| rf | 99484.0 | [99484.0, 99484.0] | 0.928 | [0.910, 0.944] |
 
-Note: split-conformal widths are constant across rows (one quantile
-shift), so within-test width CIs are points by construction. Selection
-uncertainty lives in the coverage CIs (wide at n=22, tight at n=2848)
-and in the across-split rank (in)stability above.
+Note: split-conformal widths are constant across rows within a fixed
+fit/calibration split. These row-bootstrap CIs are conditional on that
+split; they do not quantify model-selection, calibration, or split
+randomness. The across-seed winner table gives a separate view of
+selection instability.
 
 ## Seed stability (select-split winner per repartition)
 

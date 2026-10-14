@@ -22,6 +22,8 @@ def main() -> None:
         f"- openml_md5 (ARFF, published): {meta['openml_md5']}\n"
         f"- sha256(download bytes, cached ARFF.gz): {meta['sha256_download_bytes']}\n"
         f"- sha256(prospective split indices, seed 7): {splits['sha256']}\n"
+        f"- prospective split sizes: "
+        f"{{{', '.join(f'{k}={len(splits[k])}' for k in ('dev', 'select', 'calibration', 'final'))}}}\n"
         f"- shape: {X.shape}; target range: [{float(y.min()):.3g}, {float(y.max()):.3g}]\n"
         f"- sklearn/{sklearn.__version__} mapie/{mapie.__version__} "
         f"numpy/{numpy.__version__}\n"
@@ -30,7 +32,7 @@ def main() -> None:
         "- rejected: OpenML 'california' (43979) is the tabular-benchmark "
         "CLASSIFICATION transform (binarized target) — unsuitable for the "
         "regression protocol.\n")
-    (ROOT / "selection" / "OPENML.md").write_text(rep)
+    (ROOT / "selection" / "OPENML.md").write_text(rep, encoding="utf-8")
     print(rep)
 
 

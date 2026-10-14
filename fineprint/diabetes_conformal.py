@@ -16,20 +16,32 @@ CONFIDENCE_LEVEL = 0.9
 
 
 def conformal_fit_eval(X, y, estimator, seed_tr: int, seed_cf: int,
-                       X_te=None, y_te=None, return_rows: bool = False) -> dict:
+                       X_te=None, y_te=None, return_rows: bool = False,
+                       X_cf=None, y_cf=None) -> dict:
     """Fit + conformalize on (X, y) splits; eval on given test or holdout.
 
-    If X_te/y_te is None, carves an internal test split (legacy behavior).
+    If X_cf/y_cf are provided, fit on (X, y), conformalize on that separate
+    calibration set, and evaluate on X_te/y_te. Otherwise, preserve the
+    internal train/calibration/test split behavior.
     Returns coverage/width/counts. Estimator must be a fresh regressor.
     With return_rows, also includes per-row lists (lo/hi/y) for CIs.
     """
-    X_tr, X_rest, y_tr, y_rest = train_test_split(
-        X, y, test_size=0.4, random_state=seed_tr)
-    if X_te is None:
-        X_cf, X_te, y_cf, y_te = train_test_split(
-            X_rest, y_rest, test_size=0.5, random_state=seed_cf)
+    if (X_te is None) != (y_te is None):
+        raise ValueError("X_te and y_te must be provided together")
+    if (X_cf is None) != (y_cf is None):
+        raise ValueError("X_cf and y_cf must be provided together")
+    if X_cf is not None:
+        if X_te is None or y_te is None:
+            raise ValueError("separate calibration data requires explicit test data")
+        X_tr, y_tr = X, y
     else:
-        X_cf, y_cf = X_rest, y_rest
+        X_tr, X_rest, y_tr, y_rest = train_test_split(
+            X, y, test_size=0.4, random_state=seed_tr)
+        if X_te is None:
+            X_cf, X_te, y_cf, y_te = train_test_split(
+                X_rest, y_rest, test_size=0.5, random_state=seed_cf)
+        else:
+            X_cf, y_cf = X_rest, y_rest
     mapie = SplitConformalRegressor(
         estimator=estimator,
         confidence_level=CONFIDENCE_LEVEL,
