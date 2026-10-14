@@ -6,7 +6,6 @@ from fineprint.prospective import (
     _score_table,
     bootstrap_cis,
     load_dataset,
-    locked_final_eval,
     prospective_splits,
     run_prospective,
     winners_by_seed,
@@ -20,7 +19,7 @@ def main() -> None:
     ap.add_argument("--dataset", default="diabetes",
                     choices=("diabetes", "house_16H"))
     args = ap.parse_args()
-    out = run_prospective(dataset=args.dataset)
+    out = run_prospective(dataset=args.dataset, return_final_rows=True)
 
     def table(name, tab):
         lines = [f"## {name} table\n",
@@ -35,6 +34,7 @@ def main() -> None:
         "# P1 prospective calibration gate\n\n"
         f"- dataset: {out['dataset']}; seed: {out['seed']}; "
         f"split sha256: {out['split_sha256']}\n"
+        f"- dataset manifest: {out['dataset_manifest']}\n"
         f"- n: {out['n']}; confidence level: {out['confidence_level']}; "
         f"coverage floor: {out['coverage_floor']}\n"
         f"- dev rank: {out['dev_rank']}; select rank: {out['select_rank']}\n"
@@ -56,18 +56,12 @@ def main() -> None:
 
 
 def ci_section(dataset: str, out: dict) -> str:
-    """Bootstrap CIs: winner final + select-split width CIs per candidate.
-
-    Recomputes rows deterministically (same seeds as run_prospective);
-    values match the tables above by construction.
-    """
+    """Bootstrap the one final evaluation and selection-split rows."""
     seed = out["seed"]
     X, y = load_dataset(dataset)
     splits = prospective_splits(seed, len(X))
     sel_rows = _score_table(X, y, splits["select"], seed + 10, return_rows=True)
-    fin_rows = locked_final_eval(X, y, splits, out["winner"], seed,
-                                 return_rows=True)
-    fin_ci = bootstrap_cis(fin_rows["rows"])
+    fin_ci = bootstrap_cis(out["final"]["rows"])
     c, w = fin_ci["coverage"], fin_ci["mean_width"]
     lines = [
         "## Bootstrap CIs (95%, 2000 resamples)",
@@ -86,10 +80,11 @@ def ci_section(dataset: str, out: dict) -> str:
             f"{cc[0]:.3f} | [{cc[1]:.3f}, {cc[2]:.3f}] |")
     lines += [
         "",
-        "Note: split-conformal widths are constant across rows (one quantile",
-        "shift), so within-test width CIs are points by construction. Selection",
-        "uncertainty lives in the coverage CIs (wide at n=22, tight at n=2848)",
-        "and in the across-split rank (in)stability above.",
+        "Note: split-conformal widths are constant across rows within a fixed",
+        "fit/calibration split. These row-bootstrap CIs are conditional on that",
+        "split; they do not quantify model-selection, calibration, or split",
+        "randomness. The across-seed winner table gives a separate view of",
+        "selection instability.",
         "",
     ]
     return "\n".join(lines)

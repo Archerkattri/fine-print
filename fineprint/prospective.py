@@ -1,16 +1,19 @@
 """Prospective held-out protocol for calibration selection (P1 live gate).
 
-DEV/SELECT/FINAL row splits on diabetes (fixed seed, hashed indices).
+DEV/SELECT/CALIBRATION/FINAL row splits (fixed seed, hashed indices).
 Candidates = real base-estimator variants under split-conformal; ranks on
 dev and select by (coverage-ok, then min width); winner picked on SELECT;
-winner refit on DEV+SELECT and evaluated ONCE on locked FINAL.
+winner refit on DEV+SELECT, conformalized on untouched CALIBRATION labels,
+and evaluated ONCE on locked FINAL.
 
 Plus an ECE baseline (probcal shape) on the binarized target for context.
-Tests assert mechanics/disjointness/determinism, never thresholds.
+Runtime rejects overlapping roles; retained gates measure the pipeline rather
+than asserting a desired coverage result.
 """
 from __future__ import annotations
 
 import hashlib
+import importlib.metadata
 
 import numpy as np
 from mapie.metrics.calibration import expected_calibration_error
@@ -26,13 +29,36 @@ COVERAGE_FLOOR = 0.87  # select among candidates clearing this on select
 
 
 def load_dataset(name: str):
+    X, y, _ = load_dataset_with_manifest(name)
+    return X, y
+
+
+def load_dataset_with_manifest(name: str):
     if name == "diabetes":
-        return load_diabetes(return_X_y=True)
+        X, y = load_diabetes(return_X_y=True)
+        digest = hashlib.sha256()
+        for values in (X, y):
+            array = np.ascontiguousarray(values)
+            digest.update(str(array.dtype).encode("ascii") + b"\0")
+            digest.update(repr(array.shape).encode("ascii") + b"\0")
+            digest.update(array.tobytes())
+        return X, y, {
+            "source": "scikit-learn",
+            "dataset": name,
+            "scikit_learn_version": importlib.metadata.version("scikit-learn"),
+            "arrays_sha256": digest.hexdigest(),
+        }
     if name == "house_16H":
         from fineprint.openml_house import load_house
 
-        X, y, _ = load_house()
-        return X, y
+        X, y, meta = load_house()
+        return X, y, {
+            key: meta[key]
+            for key in (
+                "name", "source", "data_id", "version", "openml_md5",
+                "sha256_download_bytes", "licence",
+            )
+        }
     raise KeyError(name)
 
 
@@ -50,11 +76,19 @@ CANDIDATES = ("linear", "ridge", "rf")
 
 
 def prospective_splits(seed: int = SPLIT_SEED, n: int = 442) -> dict[str, np.ndarray]:
-    """Disjoint dev/select/final row indices (50/25/25) + sha record."""
+    """Disjoint dev/select/calibration/final indices (40/20/20/20)."""
     idx = np.arange(n)
-    dev, rest = train_test_split(idx, test_size=0.5, random_state=seed)
-    sel, final = train_test_split(rest, test_size=0.5, random_state=seed + 1)
-    out = {"dev": np.sort(dev), "select": np.sort(sel), "final": np.sort(final)}
+    dev, rest = train_test_split(idx, test_size=0.6, random_state=seed)
+    sel, cal_final = train_test_split(
+        rest, test_size=2 / 3, random_state=seed + 1)
+    cal, final = train_test_split(
+        cal_final, test_size=0.5, random_state=seed + 2)
+    out = {
+        "dev": np.sort(dev),
+        "select": np.sort(sel),
+        "calibration": np.sort(cal),
+        "final": np.sort(final),
+    }
     blob = repr({k: v.tolist() for k, v in out.items()}).encode()
     out["sha256"] = hashlib.sha256(blob).hexdigest()
     return out
@@ -73,12 +107,13 @@ def _score_table(X, y, idx, seed_base: int,
 
 def locked_final_eval(X, y, splits, winner: str, seed: int,
                       return_rows: bool = False) -> dict:
-    """Refit winner on DEV+SELECT pool, evaluate once on FINAL rows."""
+    """Refit on DEV+SELECT, calibrate separately, evaluate once on FINAL."""
     pool = np.sort(np.concatenate([splits["dev"], splits["select"]]))
     return conformal_fit_eval(
         X[pool], y[pool], make_estimator(winner),
         seed_tr=seed + 20, seed_cf=seed + 21,
         X_te=X[splits["final"]], y_te=y[splits["final"]],
+        X_cf=X[splits["calibration"]], y_cf=y[splits["calibration"]],
         return_rows=return_rows)
 
 
@@ -119,8 +154,8 @@ def rank_candidates(table: dict[str, dict]) -> list[str]:
 def winners_by_seed(dataset: str, seeds=(7, 11, 23, 42, 99)) -> dict:
     """Select-split winner per split-seed: quantifies rank stability.
 
-    Each seed repartitions dev/select/final; the select table is
-    rescored and ranked. Stable selection => one winner everywhere.
+    Each seed repartitions dev/select/calibration/final; the select table
+    is rescored and ranked. Stable selection => one winner everywhere.
     """
     X, y = load_dataset(dataset)
     out = {}
@@ -146,24 +181,34 @@ def ece_baseline(X, y, idx, seed: int = SPLIT_SEED) -> dict:
     return {"ece": ece, "n_test": int(len(y_te))}
 
 
-def run_prospective(seed: int = SPLIT_SEED, dataset: str = "diabetes") -> dict:
-    X, y = load_dataset(dataset)
+def run_prospective(
+    seed: int = SPLIT_SEED,
+    dataset: str = "diabetes",
+    return_final_rows: bool = False,
+) -> dict:
+    X, y, dataset_manifest = load_dataset_with_manifest(dataset)
     splits = prospective_splits(seed, len(X))
-    dev_idx, sel_idx, fin_idx = splits["dev"], splits["select"], splits["final"]
-    sets = [set(dev_idx), set(sel_idx), set(fin_idx)]
+    dev_idx, sel_idx = splits["dev"], splits["select"]
+    sets = [set(splits[k]) for k in ("dev", "select", "calibration", "final")]
     assert all(len(a & b) == 0 for i, a in enumerate(sets) for b in sets[i + 1:])
     dev_table = _score_table(X, y, dev_idx, seed)
     sel_table = _score_table(X, y, sel_idx, seed + 10)
     dev_rank = rank_candidates(dev_table)
     sel_rank = rank_candidates(sel_table)
     winner = sel_rank[0]
-    # Locked final: refit winner on DEV+SELECT pool, evaluate once on FINAL.
-    final_out = locked_final_eval(X, y, splits, winner, seed)
+    # Fit and select before calibration; only CALIBRATION labels set the
+    # conformal quantile, and FINAL is used once for evaluation.
+    final_out = locked_final_eval(
+        X, y, splits, winner, seed, return_rows=return_final_rows)
     return {
         "seed": seed,
         "dataset": dataset,
+        "dataset_manifest": dataset_manifest,
         "split_sha256": splits["sha256"],
-        "n": {k: int(len(splits[k])) for k in ("dev", "select", "final")},
+        "n": {
+            k: int(len(splits[k]))
+            for k in ("dev", "select", "calibration", "final")
+        },
         "confidence_level": CONFIDENCE_LEVEL,
         "coverage_floor": COVERAGE_FLOOR,
         "dev_table": dev_table,

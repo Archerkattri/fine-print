@@ -11,8 +11,9 @@
    in `i128` rather than overflowing the per-account `i64` balance type.
 2. **Calibration selection** (MAPIE, application only — zero method
    novelty): split-conformal intervals, LTT risk control, FWER checks,
-   and a prospective dev/select/final gate that picks a conformal
-   variant on select data and evaluates it ONCE on locked final data.
+   and a prospective dev/select/calibration/final protocol that picks a
+   conformal variant on select data, calibrates on untouched labels, and
+   evaluates it ONCE on locked final data.
 
 **What it does NOT claim:** no CP/LTT/FWER method novelty; no benchmark
 claims off probcal numbers; calibration ranks at diabetes-N are
@@ -25,19 +26,22 @@ unstable (measured, reported as a finding).
 - `rust-contracts/` — executable ledger mirror (`cargo check --locked`)
 - `fineprint/diabetes_conformal.py` — split-conformal core (MAPIE v1 API)
 - `fineprint/ltt_diabetes.py` — LTT FPR control + synthetic FWER
-- `fineprint/prospective.py` — prospective gate (dev/select/final ranks,
+- `fineprint/prospective.py` — prospective gate (dev/select/calibration/final ranks,
   locked final, bootstrap CIs, ECE baseline)
 - `fineprint/openml_house.py` — the ONE OpenML set (house_16H, hashed)
 - `selection/` — SHA256SUMS, HASHES.md, OPENML.md, PROSPECTIVE[-HOUSE16H].md
 - `audit-logs/` — axiom-audit JSON; `scripts/` — hash + report runners
-- `tests/` — 14-test suite (gates, LTT/FWER, prospective, OpenML)
+- `tests/` — research/data-integrity and release-gate checks (LTT/FWER, prospective, OpenML)
 
 ## Results (selection/)
 
-- Diabetes prospective: ranks FLIP dev→select (n=22 select-test);
-  locked final coverage 0.892 @ 0.90 (n=111)
-- house_16H prospective: ranks STABLE (rf/ridge/linear both splits);
-  locked final coverage 0.902 @ 0.90 (n=5696) + bootstrap CIs
+- Diabetes: four disjoint roles (176 dev / 88 select / 89 calibration / 89
+  final); locked-final empirical coverage 0.933 (95% row-bootstrap CI
+  0.876–0.978). The small final sample makes this a diagnostic, not a guarantee.
+- house_16H: four disjoint roles (9,113 / 4,557 / 4,557 / 4,557); locked-final
+  empirical coverage 0.905 (95% row-bootstrap CI 0.897–0.914). The CI is
+  conditional on the fixed split and does not quantify split/model-selection
+  uncertainty. Dataset and split hashes are recorded in `selection/`.
 - LTT selects valid FPR thresholds; synthetic FWER controlled
 
 ## Run
