@@ -73,17 +73,23 @@ No `sorry`; the intended axiom set is `propext` and `Quot.sound`.
 ## What is proved vs tested
 
 - **Proved (Lean):** the four conservation/solvency statements above, for
-  arbitrary `List (Nat × Int)` states satisfying the stated proofs.
+  arbitrary `List (Nat × Int)` states satisfying the stated proofs. The
+  regenerated audit (`audit-logs/axiom-audit-2026-11-06.json`) covers seven
+  declarations — including `total_transfer` — and reports only `propext` and
+  `Quot.sound`; it is reproducible with `scripts/lean_axiom_audit.py`.
 - **Tested (Rust):** thirteen boundary tests in
   `rust-contracts/tests/ledger_boundaries.rs` cover credit/debit/transfer
   overflow, destination-overflow atomicity, oversized `u64` amounts, absent
   accounts, self-transfer, zero transfers, repeated transfers, and total
   conservation. They are executable checks, not a proof.
 - **Not established:** that the Rust implementation refines the Lean
-  specification, that the Lean specification captures every intended
-  software invariant, or that the checked-in axiom-audit artifact covers
-  `total_transfer` (it lists six declarations; regenerate it before citing
-  it).
+  specification, or that the Lean specification captures every intended
+  software invariant.
+
+Status of the audit trail: the 2026-09-26 artifact is superseded. It listed
+six declarations and omitted `total_transfer`, so it could not support a
+claim about the current public theorem set; cite the 2026-11-06 artifact
+instead.
 
 ## Decisions required before calling Rust an executable mirror
 
