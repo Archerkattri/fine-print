@@ -1,7 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "fine-print"
 version = "0.1.0"
+description = "Lean ledger contracts + split-conformal calibration gates"
+readme = "README.md"
 requires-python = ">=3.12"
+# Pins match the CI job and the recorded run environment; keep them in sync.
+dependencies = [
+  "mapie==1.5.0",
+  "scikit-learn==1.9.1",
+  "numpy==2.5.3",
+  "scipy==1.18.1",
+  "joblib==1.6.0",
+  "pandas==2.3.3",
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.1.1"]
+
+[tool.setuptools]
+packages = ["fineprint"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

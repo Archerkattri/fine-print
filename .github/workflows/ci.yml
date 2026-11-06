@@ -53,10 +53,9 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
           python-version: "3.12"
-      - name: Install pinned calibration stack
-        run: >-
-          python -m pip install MAPIE==1.5.0 scikit-learn==1.9.1
-          numpy==2.5.3 scipy==1.18.1 joblib==1.6.0 pandas==2.3.3
-          pytest==9.1.1
+      - name: Install package with pinned calibration stack
+        # pyproject.toml is the single source of pins; CI must install the
+        # same declared environment a user gets.
+        run: python -m pip install -e ".[test]"
       - name: Run retained research and data-integrity gates
         run: python -m pytest tests/ -q

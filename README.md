@@ -48,12 +48,15 @@ unstable (measured, reported as a finding).
 
 ```bash
 # Lean (CI also runs leanchecker + axiom-audit)
-export PATH="$HOME/.elan/bin:$PATH" && cd contracts && lake build
-# Rust (Linux target dir!)
-cd rust-contracts && CARGO_TARGET_DIR=/tmp/fp-target cargo check --locked
-# Calibration
-/home/krishi/.feasibility/venvs/p1proj/bin/python -m pytest tests/ -q
-PYTHONPATH=. /home/krishi/.feasibility/venvs/p1proj/bin/python scripts/run_prospective_calibration.py --dataset house_16H
+cd contracts && lake build
+# Rust (Cargo.lock is authoritative; any target dir works)
+cd rust-contracts && cargo check --locked
+# Calibration (Python >= 3.12; pinned stack comes from pyproject.toml)
+python -m venv .venv
+. .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -e .[test]
+python -m pytest tests/ -q
+python scripts/run_prospective_calibration.py --dataset house_16H
 ```
 
 Pins: Lean v4.34.0, elan, rustc 1.98.1, `mapie==1.5.0` (+ sklearn 1.9.1 /
