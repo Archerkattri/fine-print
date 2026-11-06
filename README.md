@@ -30,7 +30,10 @@ unstable (measured, reported as a finding).
   locked final, bootstrap CIs, ECE baseline)
 - `fineprint/openml_house.py` — the ONE OpenML set (house_16H, hashed)
 - `selection/` — SHA256SUMS, HASHES.md, OPENML.md, PROSPECTIVE[-HOUSE16H].md
-- `audit-logs/` — axiom-audit JSON; `scripts/` — hash + report runners
+- `audit-logs/` — axiom-audit JSON (latest covers all seven public
+  declarations, including `total_transfer`); `docs/LEDGER-CONTRACT.md` —
+  Lean/Rust divergence and open decisions; `scripts/` — hash, report and
+  axiom-manifest runners
 - `tests/` — research/data-integrity and release-gate checks (LTT/FWER, prospective, OpenML)
 
 ## Results (selection/)
@@ -43,6 +46,10 @@ unstable (measured, reported as a finding).
   conditional on the fixed split and does not quantify split/model-selection
   uncertainty. Dataset and split hashes are recorded in `selection/`.
 - LTT selects valid FPR thresholds; synthetic FWER controlled
+- F1 repetition pilot (100 independent draws per scenario, `selection/REPETITIONS.md`):
+  cluster 95% upper bounds 0.103–0.114 at alpha 0.10 across linear, heteroscedastic,
+  nonlinear and heavy-tailed scenarios. **Pilot only** — the acceptance gate
+  requires 2,000 repetitions per scenario.
 
 ## Run
 
@@ -57,9 +64,12 @@ python -m venv .venv
 pip install -e .[test]
 python -m pytest tests/ -q
 python scripts/run_prospective_calibration.py --dataset house_16H
+python scripts/run_repetitions.py --reps 100     # F1 pilot; a pilot cannot pass
+python scripts/lean_axiom_audit.py               # regenerate the axiom manifest
 ```
 
 Pins: Lean v4.34.0, elan, rustc 1.98.1, `mapie==1.5.0` (+ sklearn 1.9.1 /
-numpy 2.5.3 / scipy 1.18.1 / joblib 1.6.0). Mathlib-free (CI-enforced).
+numpy 2.5.3 / scipy 1.18.1 / joblib 1.6.0). `requirements.lock` freezes the
+resolved transitive graph. Mathlib-free (CI-enforced).
 LTT cite: Ann. Appl. Stat. 19(2), 2025, DOI 10.1214/24-AOAS1998.
 Spec: V4 P1 final (research repo).

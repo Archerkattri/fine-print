@@ -1,0 +1,42 @@
+{
+  "argv": [
+    "scripts/run_repetitions.py",
+    "--reps",
+    "100"
+  ],
+  "code": {
+    "dirty": true,
+    "n_source_files": 7,
+    "revision": "0280c173467df2d3ae1c0920afae5dfcc69c9a27",
+    "source_sha256": "c56780e16b44b7d6257fd4098b9e5b6c163617ca4a4c2ead5a6579c72c206b02"
+  },
+  "command": "python scripts/run_repetitions.py --reps 100",
+  "created_utc": "2026-11-06T04:51:49+00:00",
+  "datasets": {
+    "scenarios": "f52a30bdc902b5b3f5559e97f3dfb269d3f7937beeab0344ff7854020a0a14bd"
+  },
+  "extra": {},
+  "outputs": {
+    "pilot": true,
+    "results": "selection/repetitions.json"
+  },
+  "packages": {
+    "fine-print": "0.1.0",
+    "joblib": "1.5.3",
+    "mapie": "1.5.0",
+    "numpy": "2.5.2",
+    "pandas": "3.0.5",
+    "scikit-learn": "1.9.0",
+    "scipy": "1.18.1"
+  },
+  "platform": {
+    "machine": "AMD64",
+    "release": "11",
+    "system": "Windows"
+  },
+  "python": "3.12.10",
+  "schema_version": 1,
+  "seeds": {
+    "seed_base": 20261105
+  }
+}

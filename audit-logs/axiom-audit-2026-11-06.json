@@ -1,0 +1,44 @@
+{
+  "allowed": [
+    "propext",
+    "Quot.sound"
+  ],
+  "audited": 7,
+  "axiomsUsed": [
+    "Quot.sound",
+    "propext"
+  ],
+  "generated_utc": "2026-11-06T04:46:13+00:00",
+  "lean_toolchain": "leanprover/lean4:v4.34.0",
+  "ledger_sha256": "1da70ab9f2a5d462d300a395bc19cb39e4cc3f72ae8656c0d3268b2d532a19be",
+  "ok": true,
+  "root": "Contracts",
+  "theorems": {
+    "balance_cons_ne": [
+      "propext"
+    ],
+    "debit_cons_eq": [
+      "propext"
+    ],
+    "debit_cons_ne": [
+      "propext"
+    ],
+    "debit_sender_balance": [
+      "propext",
+      "Quot.sound"
+    ],
+    "total_credit": [
+      "propext",
+      "Quot.sound"
+    ],
+    "total_debit": [
+      "propext",
+      "Quot.sound"
+    ],
+    "total_transfer": [
+      "propext",
+      "Quot.sound"
+    ]
+  },
+  "violations": []
+}
