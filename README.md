@@ -46,10 +46,13 @@ unstable (measured, reported as a finding).
   conditional on the fixed split and does not quantify split/model-selection
   uncertainty. Dataset and split hashes are recorded in `selection/`.
 - LTT selects valid FPR thresholds; synthetic FWER controlled
-- F1 repetition pilot (100 independent draws per scenario, `selection/REPETITIONS.md`):
-  cluster 95% upper bounds 0.103–0.114 at alpha 0.10 across linear, heteroscedastic,
-  nonlinear and heavy-tailed scenarios. **Pilot only** — the acceptance gate
-  requires 2,000 repetitions per scenario.
+- F1 repetition study (2,000 independent draws per scenario, `selection/REPETITIONS.md`):
+  mean miscoverage 0.098–0.100 with per-scenario one-sided 95% bootstrap upper
+  bounds 0.100–0.101 at alpha 0.10 across linear, heteroscedastic, nonlinear and
+  heavy-tailed scenarios — inside the preregistered 0.12 limit. The simultaneous
+  max-statistic bound is reported alongside them. This checks the implementation's
+  marginal miscoverage on synthetic data; it is not a proof of the finite-sample
+  0.10 guarantee for arbitrary data.
 
 ## Run
 

@@ -136,6 +136,31 @@ def binomial_upper_bound(successes: int, trials: int, confidence: float = 0.95) 
     return float(beta.ppf(confidence, successes + 1, trials - successes))
 
 
+def simultaneous_upper_bound(
+    arrays, confidence: float = 0.95, n_boot: int = 10_000, seed: int = 0
+) -> float:
+    """One-sided upper bound that holds for every scenario at once.
+
+    Max-statistic percentile bootstrap: resample repetition indices, take
+    the largest scenario mean in each draw, and use its `confidence`
+    quantile. This bounds the joint event {all scenario means <= bound},
+    which is what the F1 wording asks for; per-scenario 95% bounds do not
+    provide that guarantee.
+    """
+    arrays = [np.asarray(a, dtype=float) for a in arrays]
+    if not arrays:
+        return float("nan")
+    n = len(arrays[0])
+    if any(len(a) != n for a in arrays):
+        raise ValueError("scenario arrays must have equal length")
+    rng = np.random.default_rng(seed)
+    maxima = np.empty(n_boot)
+    for b in range(n_boot):
+        idx = rng.integers(0, n, n)
+        maxima[b] = max(a[idx].mean() for a in arrays)
+    return float(np.percentile(maxima, 100 * confidence))
+
+
 def run_scenario(
     scenario: Scenario, reps: int, seed_base: int = 20261105
 ) -> dict:
@@ -155,6 +180,7 @@ def run_scenario(
         "mean_width": float(np.mean([r["mean_width"] for r in results])),
         "cluster_upper_95": cluster_upper_bound(mis, seed=seed_base),
         "binomial_upper_95": binomial_upper_bound(covered_majority, reps),
+        "miscoverage_per_rep": [float(v) for v in mis],
         "winners": {name: sum(1 for r in results if r["winner"] == name)
                     for name in CANDIDATES},
         "per_rep": results,
