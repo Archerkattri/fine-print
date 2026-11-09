@@ -2,22 +2,24 @@
   "argv": [
     "scripts/run_repetitions.py",
     "--reps",
-    "100"
+    "2000",
+    "--out",
+    "selection/repetitions.json"
   ],
   "code": {
-    "dirty": true,
+    "dirty": false,
     "n_source_files": 7,
-    "revision": "0280c173467df2d3ae1c0920afae5dfcc69c9a27",
-    "source_sha256": "c56780e16b44b7d6257fd4098b9e5b6c163617ca4a4c2ead5a6579c72c206b02"
+    "revision": "81e541101f8ed47e2bb4a1fe4cb41cd8c0cfcc6f",
+    "source_sha256": "952628877d33fae686349e938dbf16b82af7ad297d42626911431ada4ed5fd5d"
   },
-  "command": "python scripts/run_repetitions.py --reps 100",
-  "created_utc": "2026-11-06T04:51:49+00:00",
+  "command": "python scripts/run_repetitions.py --reps 2000",
+  "created_utc": "2026-11-07T05:09:06+00:00",
   "datasets": {
     "scenarios": "f52a30bdc902b5b3f5559e97f3dfb269d3f7937beeab0344ff7854020a0a14bd"
   },
   "extra": {},
   "outputs": {
-    "pilot": true,
+    "pilot": false,
     "results": "selection/repetitions.json"
   },
   "packages": {
