@@ -100,3 +100,23 @@ instead.
 - DECIDE: permitted amount range and aggregate total range.
 - DECIDE: error taxonomy (`InsufficientFunds` vs `Overflow`) and whether an
   absent account differs from a zero-balance account.
+
+## Options for the owner (recommendations, not decisions)
+
+Nothing in this table is adopted; it only makes each open choice concrete.
+The recommendation column is the smallest change that would let a refinement
+statement be written without weakening either side's tested behaviour.
+
+| Question | Option A | Option B | Recommendation |
+|---|---|---|---|
+| Numeric domain | Keep Rust `i64` balances and `i128` total; state the refinement relation for balances in `[0, i64::MAX]` and sums in `i128` | Make Rust arbitrary-precision and keep Lean `Int` unchanged | A: matches intended use and keeps the tested API; B adds a dependency without proving anything new |
+| Missing account at `n = 0` | Keep Rust's `InsufficientFunds` for an absent source and add the same precondition to the Lean statement used for refinement | Adopt Lean's behaviour in Rust: a zero debit or transfer creates/uses the account | A: an absent account is a caller error, and create-on-zero is a poor default for value movement |
+| Duplicate ids / negative balances | Declare them illegal and restrict the refinement statement to `Nodup` keys with non-negative balances | Allow them in Rust to match the unrestricted Lean state space | A: Rust cannot construct either state today |
+| Aggregate total | Contract only the reachable-state argument: `i128` cannot overflow for any constructible ledger, and say that this is an argument, not a proved bound | Add a checked total with an explicit error and a proved range | A: for reachable states the error is unreachable, so an error path would be untestable and misleading |
+| Error taxonomy | Keep `InsufficientFunds` for precondition failures and `Overflow` for representability, and require every error to map to a Lean precondition violation or an unrepresentable amount | Collapse both into one error variant | A: the distinction is already covered by the boundary tests |
+
+Choosing the A column in every row yields a refinement statement of the form
+"for every reachable Rust ledger and amount, the Rust result equals the Lean
+result on the corresponding restricted state, or returns the error that the
+corresponding Lean precondition excludes", plus atomicity on error. That is
+still a proposal; no refinement proof exists yet.
