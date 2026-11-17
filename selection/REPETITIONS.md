@@ -23,3 +23,8 @@ The fourth column bounds P(one repetition's miscoverage <= alpha),
 which for a well-calibrated procedure sits near 0.5, so a value near
 0.6 is expected, not a failure and not a miscoverage bound.
 
+Per-repetition miscoverage values are stored in this JSON
+(`scenarios[].miscoverage_per_rep`, six decimals), so the bound can be
+recomputed from the artifact alone; `scripts/audit_f1_bound.py` does
+that with independent methods and a different bootstrap seed.
+

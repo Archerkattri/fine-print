@@ -21,6 +21,38 @@ from fineprint.repetitions import (
 )
 
 ROOT = Path(__file__).resolve().parent.parent
+CANONICAL_OUT = ROOT / "selection" / "repetitions.json"
+CANONICAL_MD = ROOT / "selection" / "REPETITIONS.md"
+CANONICAL_MANIFEST = ROOT / "selection" / "repetitions-manifest.json"
+
+
+def _resolve(path: str) -> Path:
+    p = Path(path)
+    return p if p.is_absolute() else ROOT / p
+
+
+def resolve_outputs(
+    out: str, md: str | None, manifest: str | None
+) -> tuple[Path, Path, Path]:
+    """Resolve (results, markdown, manifest) paths for one run.
+
+    Only the canonical run writes into `selection/`. Any other `--out` puts the
+    markdown and manifest beside it, so a timing pilot cannot overwrite the
+    acceptance report and its manifest.
+    """
+    out_path = _resolve(out)
+    canonical = out_path.resolve() == CANONICAL_OUT.resolve()
+    md_path = (
+        _resolve(md) if md
+        else CANONICAL_MD if canonical
+        else out_path.with_suffix(".md")
+    )
+    manifest_path = (
+        _resolve(manifest) if manifest
+        else CANONICAL_MANIFEST if canonical
+        else out_path.with_name(out_path.stem + "-manifest.json")
+    )
+    return out_path, md_path, manifest_path
 
 
 def main() -> None:
@@ -29,6 +61,17 @@ def main() -> None:
     ap.add_argument("--scenario", nargs="*", default=list(SCENARIOS))
     ap.add_argument("--seed-base", type=int, default=20261105)
     ap.add_argument("--out", default="selection/repetitions.json")
+    ap.add_argument(
+        "--md",
+        default=None,
+        help="markdown output; defaults beside --out, so a pilot cannot "
+        "overwrite the acceptance report",
+    )
+    ap.add_argument(
+        "--manifest",
+        default=None,
+        help="manifest output; defaults beside --out for the same reason",
+    )
     args = ap.parse_args()
 
     if args.reps < 1:
@@ -36,6 +79,9 @@ def main() -> None:
     unknown = [s for s in args.scenario if s not in SCENARIOS]
     if unknown:
         raise SystemExit(f"unknown scenarios: {unknown}")
+
+    out_path, md_path, manifest_path = resolve_outputs(
+        args.out, args.md, args.manifest)
 
     # Capture code/environment identity before the run: the manifest must
     # describe the state that produced the numbers, not the state at exit.
@@ -52,6 +98,9 @@ def main() -> None:
         out = run_scenario(SCENARIOS[name], args.reps, args.seed_base)
         per_rep_mis[name] = out.pop("miscoverage_per_rep")
         out.pop("per_rep")
+        # Persist the per-repetition values: without them the simultaneous
+        # bound cannot be recomputed or audited from this artifact.
+        out["miscoverage_per_rep"] = [round(v, 6) for v in per_rep_mis[name]]
         out["passes_gate"] = bool(
             args.reps >= ACCEPTANCE_REPS
             and out["cluster_upper_95"] <= UPPER_BOUND_LIMIT
@@ -77,6 +126,10 @@ def main() -> None:
         "pilot": args.reps < ACCEPTANCE_REPS,
         "seed_base": args.seed_base,
         "simultaneous_upper_95": simultaneous,
+        "bound_rule": (
+            "max-statistic percentile bootstrap over repetition resamples, "
+            "10000 draws, 95th percentile of the largest scenario mean"
+        ),
         "passes_gate": bool(
             args.reps >= ACCEPTANCE_REPS
             and not math.isnan(simultaneous)
@@ -84,12 +137,15 @@ def main() -> None:
         ),
         "scenarios": results,
     }
-    out_path = ROOT / args.out
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
 
-    manifest["outputs"] = {"results": args.out, "pilot": payload["pilot"]}
-    write_manifest(ROOT / "selection" / "repetitions-manifest.json", manifest)
+    manifest["outputs"] = {
+        "results": str(out_path),
+        "markdown": str(md_path),
+        "pilot": payload["pilot"],
+    }
+    write_manifest(manifest_path, manifest)
 
     lines = [
         "# F1 repetition diagnostic",
@@ -125,9 +181,16 @@ def main() -> None:
         "which for a well-calibrated procedure sits near 0.5, so a value near",
         "0.6 is expected, not a failure and not a miscoverage bound.",
         "",
+        "Per-repetition miscoverage values are stored in this JSON",
+        "(`scenarios[].miscoverage_per_rep`, six decimals), so the bound can be",
+        "recomputed from the artifact alone; `scripts/audit_f1_bound.py` does",
+        "that with independent methods and a different bootstrap seed.",
+        "",
     ]
-    (ROOT / "selection" / "REPETITIONS.md").write_text("\n".join(lines) + "\n")
+    md_path.parent.mkdir(parents=True, exist_ok=True)
+    md_path.write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
+    print(f"\nwrote {out_path}\nwrote {md_path}\nwrote {manifest_path}")
 
 
 if __name__ == "__main__":

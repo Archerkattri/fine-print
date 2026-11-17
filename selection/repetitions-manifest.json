@@ -1,19 +1,19 @@
 {
   "argv": [
-    "scripts/run_repetitions.py",
+    "scripts\\run_repetitions.py",
     "--reps",
     "2000",
     "--out",
     "selection/repetitions.json"
   ],
   "code": {
-    "dirty": false,
+    "dirty": true,
     "n_source_files": 7,
-    "revision": "81e541101f8ed47e2bb4a1fe4cb41cd8c0cfcc6f",
+    "revision": "2e5f1ac629a5d8d0e37385d724f030c6665e4359",
     "source_sha256": "952628877d33fae686349e938dbf16b82af7ad297d42626911431ada4ed5fd5d"
   },
   "command": "python scripts/run_repetitions.py --reps 2000",
-  "created_utc": "2026-11-07T05:09:06+00:00",
+  "created_utc": "2026-11-15T19:10:22+00:00",
   "datasets": {
     "scenarios": "f52a30bdc902b5b3f5559e97f3dfb269d3f7937beeab0344ff7854020a0a14bd"
   },
@@ -26,7 +26,7 @@
     "fine-print": "0.1.0",
     "joblib": "1.5.3",
     "mapie": "1.5.0",
-    "numpy": "2.5.2",
+    "numpy": "2.5.3",
     "pandas": "3.0.5",
     "scikit-learn": "1.9.0",
     "scipy": "1.18.1"
