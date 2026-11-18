@@ -110,7 +110,10 @@ def write_manifest(path: str | Path, manifest: dict) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    # LF on every platform so the committed bytes are hashable identically.
+    tmp.write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8", newline="\n")
     tmp.replace(path)
     return path
 
