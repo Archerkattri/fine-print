@@ -37,6 +37,21 @@ AUDIT_DECLARATIONS = (
     "balance_cons_ne",
     "debit_cons_eq",
     "debit_cons_ne",
+    # Restricted-state lemmas added with the F2 refinement statement
+    # (18 November 2026). They are part of the claim, so they are audited.
+    "wellFormed_nil",
+    "wellFormed_tail",
+    "balance_eq_zero_of_not_mem",
+    "balance_eq_of_mem",
+    "balance_nonneg",
+    "total_nonneg",
+    "mem_keys_credit",
+    "nodup_keys_credit",
+    "nonneg_credit",
+    "wellFormed_credit",
+    "keys_debit",
+    "wellFormed_debit",
+    "wellFormed_transfer",
 )
 
 

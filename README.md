@@ -35,10 +35,10 @@ unstable (measured, reported as a finding).
 - `fineprint/openml_house.py` — the ONE OpenML set (house_16H, hashed)
 - `selection/` — SHA256SUMS, HASHES.md, OPENML.md, PROSPECTIVE[-HOUSE16H].md,
   REPETITIONS.md, MODSEL-COMPARISON.md
-- `audit-logs/` — axiom-audit JSON (latest covers all seven public
-  declarations, including `total_transfer`); `docs/LEDGER-CONTRACT.md` —
-  Lean/Rust divergence and open decisions; `scripts/` — hash, report,
-  axiom-manifest and F1-comparator runners
+- `audit-logs/` — axiom-audit JSON (latest covers all twenty public
+  declarations, including the restricted-state lemmas); `docs/LEDGER-CONTRACT.md`
+  — Lean/Rust refinement statement, divergence record and adopted decisions;
+  `scripts/` — hash, report, axiom-manifest and F1-comparator runners
 - `tests/` — research/data-integrity and release-gate checks (LTT/FWER, prospective, OpenML)
 
 ## Results (selection/)

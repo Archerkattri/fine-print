@@ -157,4 +157,243 @@ theorem total_transfer (l : Ledger) (src dst : Nat) (n : Nat)
   simp only [transfer]
   rw [total_credit, hd, sub_add_idem]
 
+/-! ## Restricted state and refinement-facing invariants
+
+The F2 owner decision (18 November 2026) restricts the refinement statement
+to states Rust can actually construct: unique account ids and non-negative
+balances, with amounts in `[0, i64::MAX]`. The lemmas below show that this
+set is closed under the three operations and that Lean's duplicate-summing
+`balance` collapses to the single-entry balance Rust exposes. They do not
+prove a refinement relation; they make the restricted state meaningful. -/
+
+/-- Unique account ids and non-negative balances. -/
+def WellFormed (l : Ledger) : Prop :=
+  (l.map Prod.fst).Nodup ∧ ∀ a ∈ l, 0 ≤ a.2
+
+theorem wellFormed_nil : WellFormed [] := by
+  refine ⟨by simp, ?_⟩
+  intro a ha
+  cases ha
+
+theorem wellFormed_tail {i : Nat} {b : Int} {t : Ledger}
+    (h : WellFormed ((i, b) :: t)) : WellFormed t := by
+  obtain ⟨hnd, hnn⟩ := h
+  refine ⟨(List.nodup_cons.mp hnd).2, ?_⟩
+  intro a ha
+  exact hnn a (List.mem_cons_of_mem (i, b) ha)
+
+/-- Absent accounts have balance zero, so Rust's absent-account rule and
+Lean's `balance` agree on the complement of the key set. -/
+theorem balance_eq_zero_of_not_mem (l : Ledger) (src : Nat)
+    (h : src ∉ l.map Prod.fst) : balance l src = 0 := by
+  induction l with
+  | nil => rfl
+  | cons hd tl ih =>
+    obtain ⟨i, b⟩ := hd
+    by_cases heq : i = src
+    · subst i
+      exact absurd
+        (List.mem_map_of_mem (f := Prod.fst) (List.mem_cons_self (a := (src, b)))) h
+    · rw [balance_cons_ne heq]
+      exact ih (fun hmem => h (List.mem_cons_of_mem i hmem))
+
+/-- Under unique ids, the summed balance at `src` is the single entry's
+balance, which is what Rust returns from `balance`. -/
+theorem balance_eq_of_mem (l : Ledger) (src : Nat) (b : Int)
+    (hnd : (l.map Prod.fst).Nodup) (hmem : (src, b) ∈ l) :
+    balance l src = b := by
+  induction l with
+  | nil => cases hmem
+  | cons hd tl ih =>
+    obtain ⟨i, b'⟩ := hd
+    have hnd' := List.nodup_cons.mp hnd
+    by_cases heq : i = src
+    · subst i
+      rcases List.mem_cons.mp hmem with hhead | htail
+      · have hb : b = b' := (Prod.mk.injEq ..).mp hhead |>.2
+        cases hb
+        simp [balance, balance_eq_zero_of_not_mem tl src hnd'.1]
+      · exact absurd (List.mem_map_of_mem (f := Prod.fst) htail) hnd'.1
+    · rw [balance_cons_ne heq]
+      apply ih hnd'.2
+      rcases List.mem_cons.mp hmem with hhead | htail
+      · exact absurd ((Prod.mk.injEq ..).mp hhead).1.symm heq
+      · exact htail
+
+/-- Every account balance is non-negative on a restricted state. -/
+theorem balance_nonneg (l : Ledger) (src : Nat) (h : WellFormed l) :
+    0 ≤ balance l src := by
+  induction l with
+  | nil => simp [balance]
+  | cons hd tl ih =>
+    obtain ⟨i, b⟩ := hd
+    have hb : 0 ≤ b := h.2 (i, b) (List.mem_cons_self ..)
+    have hwf := wellFormed_tail h
+    by_cases heq : i = src
+    · subst i
+      have hnd := List.nodup_cons.mp h.1
+      have hz := balance_eq_zero_of_not_mem tl src hnd.1
+      simp [balance, hz]
+      exact hb
+    · rw [balance_cons_ne heq]
+      exact ih hwf
+
+/-- The total of a restricted state is non-negative. -/
+theorem total_nonneg (l : Ledger) (h : WellFormed l) : 0 ≤ total l := by
+  induction l with
+  | nil => simp [total]
+  | cons hd tl ih =>
+    obtain ⟨i, b⟩ := hd
+    have hb : 0 ≤ b := h.2 (i, b) (List.mem_cons_self ..)
+    have hrec := ih (wellFormed_tail h)
+    change (0 : Int) ≤ b + total tl
+    exact Int.add_nonneg (show 0 ≤ b from hb) hrec
+
+/-- Keys added by a credit are either already present or exactly `to`. -/
+theorem mem_keys_credit (l : Ledger) (to : Nat) (n : Nat) :
+    ∀ a, a ∈ (credit l to n).map Prod.fst → a ∈ l.map Prod.fst ∨ a = to := by
+  induction l with
+  | nil =>
+    intro a ha
+    simp [credit] at ha
+    exact Or.inr ha
+  | cons hd tl ih =>
+    obtain ⟨i, b⟩ := hd
+    intro a ha
+    by_cases heq : i = to
+    · subst i
+      simp [credit] at ha
+      rcases ha with rfl | ha
+      · exact Or.inl (List.mem_cons_self ..)
+      · rcases ha with ⟨x, hx⟩
+        exact Or.inl (List.mem_cons_of_mem to (List.mem_map.mpr ⟨(a, x), hx, rfl⟩))
+    · have hcred : credit ((i, b) :: tl) to n = (i, b) :: credit tl to n := by
+        simp [credit, heq]
+      rw [hcred] at ha
+      simp only [List.map_cons, List.mem_cons] at ha
+      rcases ha with rfl | ha
+      · exact Or.inl (List.mem_cons_self ..)
+      · rcases ih a ha with h' | h'
+        · exact Or.inl (List.mem_cons_of_mem i h')
+        · exact Or.inr h'
+
+theorem nodup_keys_credit (l : Ledger) (to : Nat) (n : Nat)
+    (h : (l.map Prod.fst).Nodup) :
+    ((credit l to n).map Prod.fst).Nodup := by
+  induction l with
+  | nil => simp [credit]
+  | cons hd tl ih =>
+    obtain ⟨i, b⟩ := hd
+    have hnd := List.nodup_cons.mp h
+    by_cases heq : i = to
+    · subst i
+      simpa [credit] using h
+    · have ih' := ih hnd.2
+      have hcred : credit ((i, b) :: tl) to n = (i, b) :: credit tl to n := by
+        simp [credit, heq]
+      rw [hcred, List.map_cons]
+      refine List.nodup_cons.mpr ⟨?_, ih'⟩
+      intro hmem
+      rcases mem_keys_credit tl to n i hmem with h' | h'
+      · exact hnd.1 h'
+      · exact heq h'
+
+theorem nonneg_credit (l : Ledger) (to : Nat) (n : Nat)
+    (h : WellFormed l) : ∀ a ∈ credit l to n, 0 ≤ a.2 := by
+  induction l with
+  | nil =>
+    intro a ha
+    simp [credit] at ha
+    subst ha
+    exact Int.natCast_nonneg n
+  | cons hd tl ih =>
+    obtain ⟨i, b⟩ := hd
+    have hb : 0 ≤ b := h.2 (i, b) (List.mem_cons_self ..)
+    have hwf := wellFormed_tail h
+    have hn : (0 : Int) ≤ (n : Int) := Int.natCast_nonneg n
+    by_cases heq : i = to
+    · subst i
+      have hb' : 0 ≤ b := h.2 (to, b) (List.mem_cons_self ..)
+      intro a ha
+      simp [credit] at ha
+      rcases ha with rfl | ha
+      · exact Int.add_nonneg hb' hn
+      · exact h.2 a (List.mem_cons_of_mem (to, b) ha)
+    · intro a ha
+      have hcred : credit ((i, b) :: tl) to n = (i, b) :: credit tl to n := by
+        simp [credit, heq]
+      rw [hcred] at ha
+      rcases List.mem_cons.mp ha with rfl | ha
+      · exact hb
+      · exact ih hwf a ha
+
+/-- Credit preserves the restricted state. -/
+theorem wellFormed_credit (l : Ledger) (to : Nat) (n : Nat)
+    (h : WellFormed l) : WellFormed (credit l to n) :=
+  ⟨nodup_keys_credit l to n h.1, nonneg_credit l to n h⟩
+
+/-- Debit does not change the key set, so uniqueness is preserved. -/
+theorem keys_debit (l : Ledger) (src : Nat) (n : Nat) :
+    ∀ (h : balance l src ≥ n),
+      (debit l src n h).map Prod.fst = l.map Prod.fst := by
+  induction l with
+  | nil => intro h; rfl
+  | cons hd tl ih =>
+    obtain ⟨i, b⟩ := hd
+    intro h
+    by_cases heq : i = src
+    · subst i
+      rw [debit_cons_eq src b tl src n h rfl]
+      rfl
+    · have h2 : balance tl src ≥ n := by
+        have := h
+        rwa [balance_cons_ne heq] at this
+      rw [debit_cons_ne i b tl src n h h2 heq]
+      simp only [List.map_cons, ih h2]
+
+/-- Debit preserves the restricted state: uniqueness is untouched, and the
+sufficiency proof plus unique ids makes the debited entry non-negative. -/
+theorem wellFormed_debit (l : Ledger) (src : Nat) (n : Nat) :
+    ∀ (h : balance l src ≥ n), WellFormed l → WellFormed (debit l src n h) := by
+  induction l with
+  | nil =>
+    intro h _
+    exact wellFormed_nil
+  | cons hd tl ih =>
+    obtain ⟨i, b⟩ := hd
+    intro h hwf
+    have hnd := List.nodup_cons.mp hwf.1
+    by_cases heq : i = src
+    · subst i
+      rw [debit_cons_eq src b tl src n h rfl]
+      refine ⟨?_, ?_⟩
+      · simpa using hwf.1
+      · intro a ha
+        rcases List.mem_cons.mp ha with rfl | ha
+        · have hbal : balance ((src, b) :: tl) src = b :=
+            balance_eq_of_mem ((src, b) :: tl) src b hwf.1 (List.mem_cons_self ..)
+          have hn : (n : Int) ≤ b := by
+            have := h
+            rwa [hbal] at this
+          exact Int.sub_nonneg_of_le hn
+        · exact hwf.2 a (List.mem_cons_of_mem (src, b) ha)
+    · have h2 : balance tl src ≥ n := by
+        have := h
+        rwa [balance_cons_ne heq] at this
+      rw [debit_cons_ne i b tl src n h h2 heq]
+      have ihw := ih h2 (wellFormed_tail hwf)
+      refine ⟨?_, ?_⟩
+      · rw [List.map_cons, keys_debit tl src n h2]
+        exact List.nodup_cons.mpr hnd
+      · intro a ha
+        rcases List.mem_cons.mp ha with rfl | ha
+        · exact hwf.2 (i, b) (List.mem_cons_self ..)
+        · exact ihw.2 a ha
+
+/-- Transfer preserves the restricted state. -/
+theorem wellFormed_transfer (l : Ledger) (src dst : Nat) (n : Nat)
+    (h : balance l src ≥ n) (hwf : WellFormed l) :
+    WellFormed (transfer l src dst n h) :=
+  wellFormed_credit (debit l src n h) dst n (wellFormed_debit l src n h hwf)
+
 end Budget

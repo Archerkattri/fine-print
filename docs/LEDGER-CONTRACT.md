@@ -1,9 +1,13 @@
 # Ledger contract: Lean specification vs Rust executable mirror
 
-Status: **proposed contract, not an approved refinement proof.** Items marked
-DECIDE need the owner's numeric-domain and failure-semantics decision (plan
-F2). This document records what each side actually does today, so the gap is
-explicit instead of implied by matching theorem names.
+Status: **proposed contract with adopted semantics; no refinement proof.**
+On 18 November 2026 the owner accepted option A in every row of the decision
+table: Rust keeps `i64` balances and an `i128` total, absent-account zero
+operations stay errors, duplicate ids and negative balances are illegal, the
+aggregate-total claim is the reachable-state argument, and the two error
+variants stay distinct. The refinement statement below is written against
+those decisions. The Lean side proves the restricted-state invariants; the
+Rust side is tested against an independent model, not proved to refine Lean.
 
 ## Representations
 
@@ -13,7 +17,7 @@ explicit instead of implied by matching theorem names.
 | Account id | `Nat` (unbounded) | `u64` |
 | Balance | `Int` (unbounded, may be negative) | `i64` (non-negative by construction) |
 | Total | `Int` | `i128` |
-| Failure | unrepresentable: `debit`/`transfer` take a `balance ≥ n` proof | `Result<(), LedgerError>` |
+| Failure | unrepresentable: `debit`/`transfer` take a `balance ≥ n` proof (the correspondence also assumes `Present` for the source) | `Result<(), LedgerError>` |
 
 ## Operations as implemented
 
@@ -38,8 +42,12 @@ explicit instead of implied by matching theorem names.
 
 ## Proven Lean theorems
 
-`total_credit`, `total_debit`, `debit_sender_balance`, `total_transfer`, plus
-the arithmetic helpers `sub_add_cancel'`, `add_sub_swap`, `sub_add_idem` and
+`total_credit`, `total_debit`, `debit_sender_balance`, `total_transfer`; the
+restricted-state lemmas `wellFormed_nil`, `wellFormed_tail`,
+`balance_eq_zero_of_not_mem`, `balance_eq_of_mem`, `balance_nonneg`,
+`total_nonneg`, `mem_keys_credit`, `nodup_keys_credit`, `nonneg_credit`,
+`wellFormed_credit`, `keys_debit`, `wellFormed_debit`, `wellFormed_transfer`;
+the arithmetic helpers `sub_add_cancel'`, `add_sub_swap`, `sub_add_idem`; and
 the unfolding lemmas `balance_cons_ne`, `debit_cons_eq`, `debit_cons_ne`.
 No `sorry`; the intended axiom set is `propext` and `Quot.sound`.
 
@@ -54,58 +62,115 @@ No `sorry`; the intended axiom set is `propext` and `Quot.sound`.
    duplicate id (append only when absent) and cannot create a negative
    balance. Any refinement statement must therefore restrict the Lean state
    set, not the Rust one.
-3. **Zero-value operations (DECIDE).** In Lean, `balance [] src = 0 ≥ 0`, so
+3. **Zero-value operations (resolved).** In Lean, `balance [] src = 0 ≥ 0`, so
    `debit [] src 0 _` returns `[]` and a zero transfer from an absent account
    succeeds, creating the destination with balance `0`. In Rust, `debit` and
    `transfer` return `InsufficientFunds` for an absent source even when
-   `n = 0`. The integration test
-   `zero_value_transfer_from_absent_source_is_insufficient_funds` pins the
-   current Rust behavior; alignment needs the owner's missing-account rule.
+   `n = 0`. The adopted contract keeps the Rust behaviour and strengthens the
+   Lean precondition used for the correspondence to `Present l src`; the
+   integration test `zero_value_transfer_from_absent_source_is_insufficient_funds`
+   pins the Rust side.
 4. **Failure behavior.** Lean has no error value: preconditions are proofs.
    Rust returns `LedgerError`. The contract must state that every Rust error
    corresponds to a Lean precondition violation or a representability
    failure, and that no Rust error mutates state.
-5. **Aggregate range.** `i128` totals cannot overflow for any ledger
-   constructible through the public API (each entry is `i64` and the vector
-   cannot exceed addressable memory), but this is an argument, not a proved
-   bound. DECIDE whether a bounded total is part of the contract.
+5. **Aggregate range (resolved as an argument).** `i128` totals cannot overflow
+   for any ledger constructible through the public API (each entry is `i64`
+   and the vector cannot exceed addressable memory). The adopted contract
+   states this as an argument, not a proved bound, and adds no error path.
 
-## What is proved vs tested
+## Audit trail
 
-- **Proved (Lean):** the four conservation/solvency statements above, for
-  arbitrary `List (Nat × Int)` states satisfying the stated proofs. The
-  regenerated audit (`audit-logs/axiom-audit-2026-11-06.json`) covers seven
-  declarations — including `total_transfer` — and reports only `propext` and
-  `Quot.sound`; it is reproducible with `scripts/lean_axiom_audit.py`.
-- **Tested (Rust):** thirteen boundary tests in
-  `rust-contracts/tests/ledger_boundaries.rs` cover credit/debit/transfer
-  overflow, destination-overflow atomicity, oversized `u64` amounts, absent
-  accounts, self-transfer, zero transfers, repeated transfers, and total
-  conservation. They are executable checks, not a proof.
-- **Not established:** that the Rust implementation refines the Lean
-  specification, or that the Lean specification captures every intended
+The 2026-11-18 artifact (`audit-logs/axiom-audit-2026-11-18.json`) covers all
+twenty public declarations, including the restricted-state lemmas, and reports
+only `propext` and `Quot.sound`; it is reproducible with
+`scripts/lean_axiom_audit.py`. It supersedes the 2026-11-06 artifact (seven
+declarations) and the 2026-09-26 artifact (six declarations, missing
+`total_transfer`).
+
+## Decisions adopted — 18 November 2026
+
+The owner accepted option A in every row. The contract is:
+
+1. **Numeric domain.** Rust keeps `i64` balances and an `i128` total. The
+   refinement statement covers balances in `[0, i64::MAX]` and totals in
+   `i128`; amounts are `u64` and are rejected with `Overflow` above
+   `i64::MAX`.
+2. **Missing account at `n = 0`.** Rust's `InsufficientFunds` for an absent
+   source stands. The Lean side of the correspondence uses the strengthened
+   precondition `Present l src` (below), so the zero-value divergence sits
+   inside the statement rather than being an exception to it.
+3. **Duplicate ids and negative balances.** Both are illegal. The
+   correspondence is restricted to `WellFormed` states: unique keys and
+   non-negative balances. Rust cannot construct anything else through the
+   public API.
+4. **Aggregate total.** The contract states the reachable-state argument:
+   each entry is an `i64`, the vector cannot exceed addressable memory, and
+   the `i128` sum therefore cannot overflow for any constructible ledger.
+   This is an argument, not a proved bound, and no error path is added.
+5. **Error taxonomy.** `InsufficientFunds` covers Lean precondition failures;
+   `Overflow` covers amounts or balances outside the representable range.
+   Every error leaves the ledger unchanged.
+
+## The refinement statement
+
+Let `WellFormed l` mean that `l` has unique keys and every balance is
+non-negative, and let `Present l src` mean `∃ b, (src, b) ∈ l`. For every
+reachable Rust ledger `r` (unique ids, `0 ≤ b ≤ i64::MAX`), every `src`,
+`dst` and `n : u64`:
+
+1. If `n > i64::MAX`, `credit`, `debit` and `transfer` return `Overflow` and
+   leave `r` unchanged. The Lean statement quantifies over `n : Nat` with
+   `n ≤ i64::MAX`; the rejected amounts are unrepresentable, not
+   precondition violations.
+2. Otherwise let `l` be the Lean ledger corresponding to `r`. If
+   `src ∉ keys l` (debit/transfer), Rust returns `InsufficientFunds` and
+   leaves `r` unchanged. The Lean correspondence uses `Present l src`, which
+   the unrestricted `debit` does not require when `n = 0`.
+3. Otherwise, if `balance l src < n`, Rust returns `InsufficientFunds` and
+   leaves `r` unchanged; this is exactly the violation of Lean's
+   `balance l src ≥ n` precondition.
+4. Otherwise Rust returns `Ok`, the resulting ledger corresponds to
+   `debit l src n _`, `credit l dst n` or `transfer l src dst n _`, and:
+   - the key set is unchanged by debit and transfer; credit adds `dst` only
+     when absent;
+   - every balance stays in `[0, i64::MAX]`;
+   - `credit` increases the total by `n`, `debit` decreases it by `n`, and
+     `transfer` preserves it.
+
+Equivalently: on `WellFormed` states, the Rust result is either the Lean
+result on the corresponding restricted state, or the error that the
+corresponding Lean precondition excludes, and no error mutates state.
+
+This is a statement, not a theorem. There is no machine-checked link between
+the Lean development and the Rust code.
+
+## What backs the statement
+
+- **Proved (Lean).** `WellFormed` is closed under `credit`, `debit` and
+  `transfer` (`wellFormed_credit`, `wellFormed_debit`,
+  `wellFormed_transfer`); `balance` at a present key equals the entry's
+  balance and is zero off the key set (`balance_eq_of_mem`,
+  `balance_eq_zero_of_not_mem`); balances and totals are non-negative
+  (`balance_nonneg`, `total_nonneg`). The conservation theorems
+  (`total_credit`, `total_debit`, `total_transfer`, `debit_sender_balance`)
+  are unchanged.
+- **Tested (Rust).** `rust-contracts/tests/refinement_model.rs` compares the
+  public API with an independent `BTreeMap` model of the restricted semantics
+  over 20,000 deterministic random operations, including zero amounts,
+  `i64::MAX`, `i64::MAX + 1` and `u64::MAX`, and checks result equality,
+  per-account balances, non-negativity and total conservation after every
+  step. The 13 boundary tests still pin the named failure cases.
+- **Not established.** No refinement proof; the Rust model test is
+  differential testing, not verification; the `i128` total argument is not a
+  proved bound; the Lean specification is not shown to capture every intended
   software invariant.
 
-Status of the audit trail: the 2026-09-26 artifact is superseded. It listed
-six declarations and omitted `total_transfer`, so it could not support a
-claim about the current public theorem set; cite the 2026-11-06 artifact
-instead.
+## Options considered (owner chose A in every row)
 
-## Decisions required before calling Rust an executable mirror
-
-- DECIDE: bounded refinement (restrict Lean states to unique ids, bounded
-  non-negative balances) or aligned semantics (change one side).
-- DECIDE: missing-account and zero-value behavior.
-- DECIDE: whether duplicate ids and negative balances are legal states.
-- DECIDE: permitted amount range and aggregate total range.
-- DECIDE: error taxonomy (`InsufficientFunds` vs `Overflow`) and whether an
-  absent account differs from a zero-balance account.
-
-## Options for the owner (recommendations, not decisions)
-
-Nothing in this table is adopted; it only makes each open choice concrete.
-The recommendation column is the smallest change that would let a refinement
-statement be written without weakening either side's tested behaviour.
+Retained for the record. The recommendation column is the smallest change
+that lets a refinement statement be written without weakening either side's
+tested behaviour.
 
 | Question | Option A | Option B | Recommendation |
 |---|---|---|---|

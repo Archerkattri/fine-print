@@ -1,0 +1,91 @@
+{
+  "allowed": [
+    "propext",
+    "Quot.sound"
+  ],
+  "audited": 20,
+  "axiomsUsed": [
+    "Quot.sound",
+    "propext"
+  ],
+  "generated_utc": "2026-11-18T17:16:26+00:00",
+  "lean_toolchain": "leanprover/lean4:v4.34.0",
+  "ledger_sha256": "8d02fdef23b948d66b37ebdf2bff62d00c4f25f6ad63d87df04003a226eb9fba",
+  "ok": true,
+  "root": "Contracts",
+  "theorems": {
+    "balance_cons_ne": [
+      "propext"
+    ],
+    "balance_eq_of_mem": [
+      "propext",
+      "Quot.sound"
+    ],
+    "balance_eq_zero_of_not_mem": [
+      "propext",
+      "Quot.sound"
+    ],
+    "balance_nonneg": [
+      "propext",
+      "Quot.sound"
+    ],
+    "debit_cons_eq": [
+      "propext"
+    ],
+    "debit_cons_ne": [
+      "propext"
+    ],
+    "debit_sender_balance": [
+      "propext",
+      "Quot.sound"
+    ],
+    "keys_debit": [
+      "propext"
+    ],
+    "mem_keys_credit": [
+      "propext",
+      "Quot.sound"
+    ],
+    "nodup_keys_credit": [
+      "propext",
+      "Quot.sound"
+    ],
+    "nonneg_credit": [
+      "propext"
+    ],
+    "total_credit": [
+      "propext",
+      "Quot.sound"
+    ],
+    "total_debit": [
+      "propext",
+      "Quot.sound"
+    ],
+    "total_nonneg": [
+      "propext"
+    ],
+    "total_transfer": [
+      "propext",
+      "Quot.sound"
+    ],
+    "wellFormed_credit": [
+      "propext",
+      "Quot.sound"
+    ],
+    "wellFormed_debit": [
+      "propext",
+      "Quot.sound"
+    ],
+    "wellFormed_nil": [
+      "propext"
+    ],
+    "wellFormed_tail": [
+      "propext"
+    ],
+    "wellFormed_transfer": [
+      "propext",
+      "Quot.sound"
+    ]
+  },
+  "violations": []
+}
