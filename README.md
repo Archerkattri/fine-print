@@ -28,12 +28,17 @@ unstable (measured, reported as a finding).
 - `fineprint/ltt_diabetes.py` — LTT FPR control + synthetic FWER
 - `fineprint/prospective.py` — prospective gate (dev/select/calibration/final ranks,
   locked final, bootstrap CIs, ECE baseline)
+- `fineprint/repetitions.py` — F1 independent-draw study, cluster and
+  simultaneous max-statistic upper bounds
+- `fineprint/modsel.py` — selection-aware comparators: YK-baseline and the
+  ModSel-CP residual-score construction (Liang, Zhu & Barber 2026)
 - `fineprint/openml_house.py` — the ONE OpenML set (house_16H, hashed)
-- `selection/` — SHA256SUMS, HASHES.md, OPENML.md, PROSPECTIVE[-HOUSE16H].md
+- `selection/` — SHA256SUMS, HASHES.md, OPENML.md, PROSPECTIVE[-HOUSE16H].md,
+  REPETITIONS.md, MODSEL-COMPARISON.md
 - `audit-logs/` — axiom-audit JSON (latest covers all seven public
   declarations, including `total_transfer`); `docs/LEDGER-CONTRACT.md` —
-  Lean/Rust divergence and open decisions; `scripts/` — hash, report and
-  axiom-manifest runners
+  Lean/Rust divergence and open decisions; `scripts/` — hash, report,
+  axiom-manifest and F1-comparator runners
 - `tests/` — research/data-integrity and release-gate checks (LTT/FWER, prospective, OpenML)
 
 ## Results (selection/)
@@ -53,6 +58,15 @@ unstable (measured, reported as a finding).
   is 0.1016, inside the preregistered 0.12 limit. This checks the
   implementation's marginal miscoverage on synthetic data; it is not a proof of
   the finite-sample 0.10 guarantee for arbitrary data.
+- F1 comparator (same 2,000 draws per scenario, `selection/MODSEL-COMPARISON.md`):
+  ModSel-CP (Liang, Zhu & Barber 2026) is 3.01% narrower than the repository
+  protocol pooled over the four scenarios (95% CI 2.78–3.25%), and its
+  simultaneous bound is 0.1029. The naive-reuse YK-baseline is narrower still
+  but undercovers detectably in the heteroscedastic (0.1025) and nonlinear
+  (0.1062) scenarios, which is the selection bias ModSel-CP corrects. This is a
+  comparator experiment, not a gate change, and the selectors see different
+  amounts of selection data (12% vs 20% of n), so the gap is an upper bound on a
+  pure selection-rule swap; it does not clear the 5% F3 bar.
 
 ## Run
 
@@ -68,6 +82,7 @@ pip install -e .[test]
 python -m pytest tests/ -q
 python scripts/run_prospective_calibration.py --dataset house_16H
 python scripts/run_repetitions.py --reps 100     # F1 pilot; a pilot cannot pass
+python scripts/f1_modsel_comparison.py --reps 2000 --workers 8  # comparator
 python scripts/lean_axiom_audit.py               # regenerate the axiom manifest
 ```
 
