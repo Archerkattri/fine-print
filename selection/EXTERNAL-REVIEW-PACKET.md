@@ -1,0 +1,171 @@
+# F1 external review packet
+
+Status: **packet prepared, review not yet commissioned.** This document is for
+an independent statistician. It states the claim, lists the artifacts and
+hashes, summarises the design, and lists the questions the review should
+answer. It is not itself a review, and nothing here should be cited as one.
+
+## The claim to review
+
+The Fine Print F1 gate asks whether the repository's split-conformal
+procedure keeps its nominal marginal coverage on synthetic data. The
+preregistered acceptance criterion is: **the simultaneous one-sided 95% upper
+bound on mean miscoverage across the four scenarios is at most 0.12, at
+alpha = 0.10, with 2,000 independent repetitions per scenario.** The committed
+result is **0.101575**, so the gate passes with a margin of 0.018425.
+
+The four scenarios are fixed designs (`linear_n500`, `hetero_n500`,
+`nonlinear_n200`, `heavytail_n1000`); they are not a sample from a scenario
+population. Each repetition draws a fresh dataset, permutes it into four
+disjoint roles (dev / select / calibration / final), ranks candidates on
+dev+select, refits the winner, calibrates on calibration rows, and evaluates
+once on final rows. The repetition is the independent unit.
+
+A second, explicitly **non-gate** experiment compares three selection
+protocols on the same 2,000 draws per scenario: the repository protocol, a
+naive-reuse baseline (YK), and ModSel-CP (Liang, Zhu & Barber 2026). Its
+claims are narrower and are listed separately below.
+
+## Artifacts
+
+| file | sha256 | what it contains |
+|---|---|---|
+| `selection/repetitions.json` | `357f0b3fe3210b00a007435b82323df780bd02a21852dafe2fb378724ea82c7e` | 2,000 per-repetition miscoverage values for each of the four scenarios, per-scenario summaries, the simultaneous bound |
+| `selection/REPETITIONS.md` | `9b0b3b5c866bfa69b37bc04faffae628f255b93f3dbce7723e5127cefe689122` | rendered report for the gate run |
+| `selection/F1-BOUND-AUDIT.md` | `14acdccae0c63b3a666c4fda01c321e8e2e7061bedcc714fad36a99a0d789b3e` | three independent re-derivations of the bound (different-seed bootstrap, Bonferroni t, analytic normal) |
+| `selection/modsel-comparison.json` | `f6bba6a3389886da0c6a4ff36d4eff3d734194699202f178f0caf0fc79223253` | per-repetition miscoverage and width for all three protocols |
+| `selection/MODSEL-COMPARISON.md` | `5e2776ef836511d49414daa316158ab774c36ec65b7f5f8300c7440a3690371d` | rendered comparator report; exactly `render()` of the JSON |
+| `selection/modsel-comparison-manifest.json` | `d6236b5decdd704f53736e649143f2f43d3239e420f4a67a859069f44909b686` | launch-time provenance for the comparator run |
+| `selection/repetitions-manifest.json` | `405971b5afb2cef2f54145ea40b32e353e2350c5583a77ee43614d655ff3f8f9` | launch-time provenance for the gate run |
+| `selection/SHA256SUMS` | `8dc1cd46379495d66e4c3fc99a2f35dd02a1480ec9c9bbd68dd2e11bf5887ee9` | checksums for the selection artifacts |
+
+The comparator manifest records `dirty: true` at launch (revision `798ec00`,
+`source_sha256 6cded315...`, numpy 2.5.3). It describes the launch tree, not
+the current `HEAD`; the gate run's own manifest is `repetitions-manifest.json`.
+Both are included so the reviewer can see exactly what was run.
+
+## Design summary
+
+- **Split conformal.** Fit on calibration rows, take the finite-sample
+  `ceil((n+1)(1-alpha))`-th smallest absolute residual, evaluate once on final
+  rows. MAPIE v1 API; the pinned stack is in `pyproject.toml`.
+- **Independence.** Repetitions use consecutive integers into
+  `default_rng(seed_base + rep)`, giving independent PCG64 streams. Within a
+  repetition, the four roles are disjoint index sets from one permutation.
+  Selection never reads calibration or final labels.
+- **Acceptance statistic.** For each repetition, compute miscoverage in each
+  scenario. Resample repetition indices jointly across the four scenarios
+  (they share seeds, so they are paired), take the maximum scenario mean in
+  each resample, and use the 95th percentile over 10,000 draws. The stored
+  `bound_rule` records this exactly.
+- **Cross-checks.** The audit re-derives the bound with a different bootstrap
+  seed and 20,000 draws (0.101600), a Bonferroni t bound (0.102247), and an
+  analytic independent-normal joint bound (0.101595). The last two ignore the
+  pairing and are therefore conservative.
+- **Comparator.** The same draws are replayed through `repo`, `yk` and
+  `modsel`; the replayed `repo` per-repetition values equal
+  `repetitions.json` exactly (max absolute difference 0.0). Width differences
+  use a stratified bootstrap that resamples repetitions within each fixed
+  scenario and averages the scenario means.
+
+## What the gate claim does and does not say
+
+- It bounds the **mean miscoverage of the procedure** across independent
+  repetitions, at 95% confidence, jointly over the four scenarios.
+- It is not a per-dataset guarantee, not a conditional-coverage claim, not a
+  statement about distribution shift, and not a claim about the next dataset.
+- The point estimates sit at or just below alpha, so the procedure is
+  calibrated rather than conservative; the margin to 0.12 is large because
+  the limit is 0.02 above alpha while the sampling error at 2,000 repetitions
+  is about 0.0015.
+
+## Comparator claims (separate from the gate)
+
+- Simultaneous 95% upper bounds: `repo` 0.1016, `yk` 0.1088, `modsel` 0.1029.
+- `yk` undercovers detectably in `hetero_n500` (mean 0.1025, cluster upper
+  0.1040) and `nonlinear_n200` (0.1062, 0.1088); `modsel` does not.
+- `modsel` is narrower than `repo` in every scenario; pooled difference
+  **-3.01%** (95% CI -3.25% to -2.78%), stratified bootstrap.
+- The pooled interval does not reach -5%, so the comparator **does not clear**
+  the F3 research-upgrade bar.
+- The selectors see different amounts of selection data (12% of n for the
+  repository's internal test vs 20% for the calibration-set selectors), so
+  the measured gain bundles a different rule with more data and is an upper
+  bound on a pure selection-rule swap.
+
+## Questions for the reviewer
+
+Please answer each explicitly, and say where you disagree.
+
+1. **Simultaneous bound.** Is the max-statistic percentile bootstrap over the
+   four paired scenario means a valid one-sided 95% simultaneous upper bound
+   for this design? Is the resampling unit (repetition index, shared across
+   scenarios) correct, and is the percentile rule adequate at 2,000
+   repetitions?
+2. **Per-scenario cluster bounds.** The per-scenario `cluster_upper_95`
+   column uses a cluster bootstrap. Is the cluster definition and the
+   one-sided percentile rule correct? Does it account for the finite grid of
+   miscoverage values (step `1/n_test`)?
+3. **Acceptance criterion.** Is "mean miscoverage at most 0.12 at alpha 0.10"
+   a defensible gate, given that it is a statement about the procedure's
+   average behaviour rather than a per-dataset guarantee? Is the 0.12 limit
+   justified relative to the 0.02 margin over alpha?
+4. **Cross-checks.** Are the Bonferroni-t and analytic-normal bounds computed
+   correctly, and is it right to treat them as conservative because they
+   ignore the pairing? Is there a better dependence-aware cross-check?
+5. **Split conformal implementation.** Is the finite-sample quantile
+   (`ceil((n+1)(1-alpha))`-th smallest absolute residual) implemented
+   correctly, including the edge cases where the rank exceeds `n`? Does the
+   MAPIE v1 path introduce any leakage or off-by-one error?
+6. **ModSel-CP construction.** Is the union construction faithful to Liang,
+   Zhu & Barber (2026), specifically `k = ceil((n+1)(1-alpha))`, `S_lo` /
+   `S_hi` as the `(k-1)`-th and `k`-th sorted absolute residuals,
+   `u = min S_hi`, and the competing set `{m : S_lo,m <= u}`? Is the coverage
+   event `min_m |y - f_m(x)| <= u` the right one for the union?
+7. **Comparator inference.** Is the paired/stratified bootstrap for the width
+   differences valid (resampling repetitions within each fixed scenario, then
+   averaging scenario means)? Are the paired per-scenario intervals and the
+   pooled interval internally consistent?
+8. **YK undercoverage.** Is the claim that YK undercovers "detectably"
+   supported by the cluster upper bounds and the two-standard-error rule? Is
+   the same rule applied consistently across scenarios?
+9. **Comparator confounds.** Is the "upper bound on a pure selection-rule
+   swap" caveat correct and sufficient, given the 12% vs 20% selection-data
+   asymmetry and the pretrain-never-refit difference? Are there other
+   confounds the report should name?
+10. **Multiplicity.** The comparator reports four scenario-level claims plus
+    a pooled claim for each of several metrics. Is any multiplicity adjustment
+    needed for those claims, or is the per-claim interval presentation
+    adequate given that they are diagnostics, not gates?
+11. **Reproducibility.** Do the stored per-repetition arrays, seeds and
+    manifests suffice to reproduce every reported number? Are the pinned
+    versions (numpy, MAPIE, scikit-learn) recorded where they matter?
+12. **Anything else.** Is there a failure mode, leakage path or
+    misinterpretation that the packet does not name?
+
+## Reproduction
+
+```bash
+git clone https://github.com/Archerkattri/fine-print.git
+cd fine-print
+git checkout <commit recorded in the review request>
+python -m pip install -e ".[test]"
+python -m pytest tests/ -q                     # 39 tests at the time of writing
+python scripts/audit_f1_bound.py               # re-derive the bound; exit 0
+python scripts/f1_modsel_comparison.py --render-only   # markdown from JSON
+```
+
+`scripts/run_repetitions.py` regenerates the gate artifact (2,000 repetitions
+per scenario; expect roughly the runtime recorded in `REPETITIONS.md`).
+`scripts/f1_modsel_comparison.py` regenerates the comparator artifact without
+`--render-only`.
+
+## Review logistics
+
+- The reviewer needs no private data: the scenarios are synthetic, and the
+  separate house_16H study uses a public OpenML dataset with recorded hashes.
+- A useful sign-off is a short statement listing what was checked, the
+  commands run, any numerical discrepancies, and any claims the reviewer
+  would narrow or withdraw. A disagreement on the comparator is not a gate
+  failure; a disagreement on the simultaneous bound is.
+- The review should be dated and tied to the commit and artifact hashes above.

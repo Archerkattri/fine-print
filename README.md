@@ -34,7 +34,8 @@ unstable (measured, reported as a finding).
   ModSel-CP residual-score construction (Liang, Zhu & Barber 2026)
 - `fineprint/openml_house.py` — the ONE OpenML set (house_16H, hashed)
 - `selection/` — SHA256SUMS, HASHES.md, OPENML.md, PROSPECTIVE[-HOUSE16H].md,
-  REPETITIONS.md, MODSEL-COMPARISON.md
+  REPETITIONS.md, MODSEL-COMPARISON.md, F1-BOUND-AUDIT.md,
+  EXTERNAL-REVIEW-PACKET.md
 - `audit-logs/` — axiom-audit JSON (latest covers all twenty public
   declarations, including the restricted-state lemmas); `docs/LEDGER-CONTRACT.md`
   — Lean/Rust refinement statement, divergence record and adopted decisions;
