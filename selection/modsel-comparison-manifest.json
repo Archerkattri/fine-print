@@ -1,46 +1,46 @@
 {
-  "argv": [
-    "scripts\\f1_modsel_comparison.py",
-    "--reps",
-    "2000",
-    "--workers",
-    "8"
-  ],
-  "code": {
-    "dirty": true,
-    "n_source_files": 8,
-    "revision": "798ec00496dae88ef21af01309659f7daa101dfc",
-    "source_sha256": "6cded315a9c8df9f45147fa8a24aaf89992c9ba98a3352f50c9522d9ca9fdd3a"
-  },
-  "command": "python scripts/f1_modsel_comparison.py --reps 2000 --workers 8",
-  "created_utc": "2026-11-18T14:24:19+00:00",
-  "datasets": {
-    "scenarios": "f52a30bdc902b5b3f5559e97f3dfb269d3f7937beeab0344ff7854020a0a14bd"
-  },
-  "extra": {},
-  "outputs": {
-    "anchor_ok": true,
-    "markdown": "C:\\Users\\krishi\\Documents\\research\\fine-print\\selection\\MODSEL-COMPARISON.md",
-    "pilot": false,
-    "results": "C:\\Users\\krishi\\Documents\\research\\fine-print\\selection\\modsel-comparison.json"
-  },
-  "packages": {
-    "fine-print": "0.1.0",
-    "joblib": "1.5.3",
-    "mapie": "1.5.0",
-    "numpy": "2.5.3",
-    "pandas": "3.0.5",
-    "scikit-learn": "1.9.0",
-    "scipy": "1.18.1"
-  },
-  "platform": {
-    "machine": "AMD64",
-    "release": "11",
-    "system": "Windows"
-  },
-  "python": "3.12.10",
-  "schema_version": 1,
-  "seeds": {
-    "seed_base": 20261105
-  }
+ "argv": [
+  "scripts\\f1_modsel_comparison.py",
+  "--reps",
+  "2000",
+  "--workers",
+  "8"
+ ],
+ "code": {
+  "dirty": true,
+  "n_source_files": 8,
+  "revision": "798ec00496dae88ef21af01309659f7daa101dfc",
+  "source_sha256": "6cded315a9c8df9f45147fa8a24aaf89992c9ba98a3352f50c9522d9ca9fdd3a"
+ },
+ "command": "python scripts/f1_modsel_comparison.py --reps 2000 --workers 8",
+ "created_utc": "2026-11-18T14:24:19+00:00",
+ "datasets": {
+  "scenarios": "f52a30bdc902b5b3f5559e97f3dfb269d3f7937beeab0344ff7854020a0a14bd"
+ },
+ "extra": {},
+ "outputs": {
+  "anchor_ok": true,
+  "markdown": "MODSEL-COMPARISON.md",
+  "pilot": false,
+  "results": "modsel-comparison.json"
+ },
+ "packages": {
+  "fine-print": "0.1.0",
+  "joblib": "1.5.3",
+  "mapie": "1.5.0",
+  "numpy": "2.5.3",
+  "pandas": "3.0.5",
+  "scikit-learn": "1.9.0",
+  "scipy": "1.18.1"
+ },
+ "platform": {
+  "machine": "AMD64",
+  "release": "11",
+  "system": "Windows"
+ },
+ "python": "3.12.10",
+ "schema_version": 1,
+ "seeds": {
+  "seed_base": 20261105
+ }
 }
