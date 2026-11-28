@@ -5,5 +5,17 @@ __pycache__/
 .venv/
 .lake/
 target/
+# Sensitive / local-only
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.secret
+*.credentials
+secrets/
 # NOTE: lake-manifest.json is intentionally COMMITTED (lean-action CI
 # requires it present; zero-dep manifest is stable).
