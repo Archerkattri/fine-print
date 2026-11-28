@@ -37,7 +37,7 @@ claims are narrower and are listed separately below.
 | `selection/F1-BOUND-AUDIT.md` | `14acdccae0c63b3a666c4fda01c321e8e2e7061bedcc714fad36a99a0d789b3e` | three independent re-derivations of the bound (different-seed bootstrap, Bonferroni t, analytic normal) |
 | `selection/modsel-comparison.json` | `f6bba6a3389886da0c6a4ff36d4eff3d734194699202f178f0caf0fc79223253` | per-repetition miscoverage and width for all three protocols |
 | `selection/MODSEL-COMPARISON.md` | `5e2776ef836511d49414daa316158ab774c36ec65b7f5f8300c7440a3690371d` | rendered comparator report; exactly `render()` of the JSON |
-| `selection/modsel-comparison-manifest.json` | `d6236b5decdd704f53736e649143f2f43d3239e420f4a67a859069f44909b686` | launch-time provenance for the comparator run |
+| `selection/modsel-comparison-manifest.json` | `4625d845df84d5bdd714a8b109e6f9ee065c96591150141f229fdc830aea82b9` | launch-time provenance for the comparator run |
 | `selection/repetitions-manifest.json` | `405971b5afb2cef2f54145ea40b32e353e2350c5583a77ee43614d655ff3f8f9` | launch-time provenance for the gate run |
 | `selection/SHA256SUMS` | `8dc1cd46379495d66e4c3fc99a2f35dd02a1480ec9c9bbd68dd2e11bf5887ee9` | checksums for the selection artifacts |
 
