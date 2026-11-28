@@ -7,6 +7,7 @@ name = "fine-print"
 version = "0.1.0"
 description = "Lean ledger contracts + split-conformal calibration gates"
 readme = "README.md"
+license = {text = "MIT"}
 requires-python = ">=3.12"
 # Pins match the CI job and the recorded run environment; keep them in sync.
 dependencies = [

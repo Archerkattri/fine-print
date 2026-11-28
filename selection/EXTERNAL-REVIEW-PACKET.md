@@ -1,9 +1,11 @@
 # F1 external review packet
 
-Status: **packet prepared, review not yet commissioned.** This document is for
-an independent statistician. It states the claim, lists the artifacts and
-hashes, summarises the design, and lists the questions the review should
-answer. It is not itself a review, and nothing here should be cited as one.
+Status: **packet prepared, review commissioned by the owner on 28 November 2026.**
+This document is for an independent statistician. It states the claim, lists
+the artifacts and hashes, summarises the design, and lists the questions the
+review should answer. It is not itself a review, and nothing here should be
+cited as one. The review should be dated and tied to the commit and artifact
+hashes listed below.
 
 ## The claim to review
 
