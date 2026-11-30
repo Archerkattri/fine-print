@@ -69,35 +69,64 @@ three rules agree the gate passes. A dependence-aware alternative would be a
 multivariate-t or a studentized bootstrap; the bootstrap already exploits the
 pairing, so a further cross-check would add little.
 
-## 5. Split-conformal implementation — sound with caveat
+## 5. Split-conformal implementation — sound, rank rule verified in source
 
 The gate does not implement the quantile itself: it calls MAPIE 1.5.0
 `SplitConformalRegressor.fit` / `conformalize` / `predict_interval`
-(`fineprint/diabetes_conformal.py`). The finite-sample rank rule is therefore
-MAPIE's, not this repository's, and the gate inherits whatever MAPIE does. The
-repository's own rank rule `k = ceil((n + 1)(1 - alpha))`
-(`fineprint/modsel.py`) is used by the comparator, not by the gate.
+(`fineprint/diabetes_conformal.py`, default symmetric conformity score). The
+finite-sample rank rule is therefore MAPIE's, not this repository's.
 
-Caveat: `conformal_rank` raises when `k > n`, which happens for calibration
-sizes below about 9 at alpha 0.10. The committed runs use calibration sets of
-89 to 4,557, so the edge case never triggers, but there is no explicit guard
-and a small-calibration caller would get an exception rather than a documented
-refusal. This is a code-quality caveat, not an error in the F1 result.
+I read the installed MAPIE 1.5.0 source to settle what the packet could only
+describe. `conformity_scores/regression.py` lines 464-469 set
+`alpha_ref = 1 - alpha` for the symmetric path and call
+`_compute_regression_quantile`. That function (`utils.py` lines 749-837)
+computes `ceil(alpha_ref * (n_calib + 1)) / n_calib`, clips the level to
+`[0, 1]`, and takes `np.nanquantile(..., method="lower")` of the absolute
+residuals. For level `q`, `method="lower"` returns the element at zero-based
+index `ceil(q * n) - 1`; with `q = k / n` and `k = ceil((n + 1)(1 - alpha))`
+that is the `k`-th smallest residual. This is exactly the split-conformal rank
+rule in the packet.
+
+The edge case differs from the repository's own helper in a benign direction:
+when `k > n` (calibration sizes of 8 or fewer at alpha 0.10), MAPIE clips the
+level to 1 and returns the maximum residual, a conservative interval, rather
+than raising. The repository's `conformal_rank` (`fineprint/modsel.py`) raises
+instead, but that helper belongs to the comparator and the committed runs use
+calibration sets of 89 to 4,557, so neither behaviour is exercised.
+
+Limit: this is a source inspection by the author's tooling, not an independent
+audit of MAPIE. It establishes what 1.5.0 does; it does not certify that MAPIE
+is correct.
 
 Leakage: fit, calibration and final rows are disjoint index sets from one
 permutation per repetition, and final labels are never read before the locked
 evaluation.
 
-## 6. ModSel-CP construction — sound
+## 6. ModSel-CP construction — sound, matched to the authors' reference code
 
 `conformal_rank` computes `k = ceil((n + 1)(1 - alpha))`; `rank_pair` returns
 the `(k-1)`-th and `k`-th sorted absolute residuals as `(S_lo, S_hi)`; the
 baseline picks the smallest `S_hi` and sets `u` to it; `modsel_candidates`
 keeps `{m : S_lo,m <= u}`; and `modsel_covered` tests
 `min_m |y - f_m(x)| <= u`, which is the union-coverage event. That matches the
-construction described in the packet. The artifact test asserts the ModSel set
-contains the YK set pointwise, which is the structural property the union must
-have.
+construction described in the packet.
+
+I also compared it against the authors' own reference implementation,
+`mtds_func_residual.py` in `RuitingL/ModSel-CP` (the repository linked from
+arXiv:2408.07066). Their `ModSel_res` sets `S[m,0] = sort(|resid|)[k-2]` and
+`S[m,1] = sort(|resid|)[k-1]`, takes `u = min(S[:,1])`, filters models with
+`S[:,0] - u <= 0`, and covers when `min_m |y_test - f_m(x_test)| <= u`. That is
+the same three steps, with the same rank, the same filter and the same
+coverage test. Their interval is the union of `[f_m(x) - u, f_m(x) + u]` over
+the retained models, which is what `union_length` computes here.
+
+Two scope notes, both stated in the paper and in the packet. The paper's
+`ModSel-CP` set is the full-conformal object; the reference code and this
+repository both use the paper's upper bound (Theorem 3.2 / Eq. 15) as the
+implemented set, which the paper describes as an outer approximation used for
+computational efficiency. That makes the implemented set conservative, not
+anti-conservative. And the construction is only valid under exchangeability,
+which the F1 design satisfies by construction.
 
 ## 7. Comparator inference — sound with caveat
 
@@ -157,11 +186,15 @@ preregistered robustness runs in `F1-ROBUSTNESS-PREREGISTRATION.md`.
 ## What I could not settle
 
 - Whether a 0.02 margin over alpha is the right release tolerance (question 3).
-- Whether MAPIE 1.5.0's conformalize implements the exact rank rule the packet
-  describes, and how it behaves when the rank exceeds the calibration size
-  (question 5). That needs someone to read MAPIE's source, not this repository.
-- Whether the ModSel-CP construction is faithful to Liang, Zhu & Barber (2026)
-  beyond the algorithmic description in the packet (question 6).
+  That is a policy decision and the packet should ask for it explicitly.
 
-These three are the reason the packet remains open. Everything else is
-instrumented by committed code and committed artifacts.
+That is the only question left open. Question 5 is answered from the installed
+MAPIE 1.5.0 source (section 5) and question 6 from the authors' reference
+implementation (section 6). Both are source inspections by the author's
+tooling, not independent audits, so a reviewer should still confirm them, but
+they no longer need to be answered from scratch.
+
+The packet therefore remains open for one substantive reason: the tolerance is
+a policy choice that only a reviewer or the owner can ratify. Everything else
+is instrumented by committed code, committed artifacts, or readable upstream
+source.

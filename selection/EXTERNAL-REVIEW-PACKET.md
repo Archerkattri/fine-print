@@ -164,7 +164,7 @@ git clone https://github.com/Archerkattri/fine-print.git
 cd fine-print
 git checkout <commit recorded in the review request>
 python -m pip install -e ".[test]"
-python -m pytest tests/ -q                     # 39 tests at the time of writing
+python -m pytest tests/ -q                     # 41 tests at the time of writing
 python scripts/audit_f1_bound.py               # re-derive the bound; exit 0
 python scripts/f1_modsel_comparison.py --render-only   # markdown from JSON
 ```
@@ -183,3 +183,31 @@ per scenario; expect roughly the runtime recorded in `REPETITIONS.md`).
   would narrow or withdraw. A disagreement on the comparator is not a gate
   failure; a disagreement on the simultaneous bound is.
 - The review should be dated and tied to the commit and artifact hashes above.
+
+## Maintainer source verification (not an independent review)
+
+Two questions were answered by reading upstream source after this packet was
+written. The answers are recorded here so a reviewer can check them rather than
+redo them; they are not a substitute for the reviewer's own judgement.
+
+- **Question 5.** Installed MAPIE 1.5.0 computes the split-conformal level as
+  `ceil((1-alpha)(n_calib+1))/n_calib`, clips it to `[0, 1]`, and takes
+  `np.nanquantile(..., method="lower")` of the absolute residuals
+  (`mapie/utils.py`, `_compute_regression_quantile`, lines 749-837; symmetric
+  path at `mapie/conformity_scores/regression.py`, lines 464-469). With
+  `k = ceil((n+1)(1-alpha))` that is the `k`-th smallest residual, the same
+  rank in this packet. When `k > n` (calibration size 8 or fewer at
+  alpha 0.10) MAPIE clips the level to 1 and returns the maximum residual
+  instead of raising. The committed runs use calibration sets of 89 to 4,557,
+  so the edge case is not exercised.
+- **Question 6.** The construction matches the authors' reference code,
+  `mtds_func_residual.py` in `RuitingL/ModSel-CP`: `k = ceil((n+1)(1-alpha))`,
+  `S[:,0] = sort(|resid|)[k-2]`, `S[:,1] = sort(|resid|)[k-1]`,
+  `u = min(S[:,1])`, candidate set `{m : S[:,0] - u <= 0}`, coverage event
+  `min_m |y - f_m(x)| <= u`. Both implementations use the paper's upper bound
+  (Theorem 3.2) as the implemented set, which the paper describes as an outer
+  approximation, so the set is conservative rather than anti-conservative.
+
+The full internal write-up, including the ten questions it judges settled or
+settled with a caveat, and the one policy question it cannot answer, is
+`selection/F1-INTERNAL-ADVERSARIAL-REVIEW.md`.

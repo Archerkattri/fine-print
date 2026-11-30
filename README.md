@@ -52,7 +52,7 @@ The prospective protocol keeps development, selection, calibration, and final ev
 | [Synthetic repetitions](selection/REPETITIONS.md) | At 10% nominal miscoverage, the approximate simultaneous 95% upper bound was **10.16%**, below the study’s 12% acceptance threshold. |
 | [ModSel-CP comparison](selection/MODSEL-COMPARISON.md) | Intervals were narrower in the paired synthetic comparison. This was diagnostic and did not change the acceptance rule. |
 
-The coverage intervals describe fixed splits, not uncertainty from choosing a new split. The synthetic study does not prove coverage for arbitrary data. An [independent statistical review](selection/EXTERNAL-REVIEW-PACKET.md) was commissioned; the packet does not report a completed review. An [internal adversarial review](selection/F1-INTERNAL-ADVERSARIAL-REVIEW.md) answers the packet's eleven questions from the committed code and artifacts and marks the three it cannot settle; it is not an independent review and should not be cited as one.
+The coverage intervals describe fixed splits, not uncertainty from choosing a new split. The synthetic study does not prove coverage for arbitrary data. An [independent statistical review](selection/EXTERNAL-REVIEW-PACKET.md) was commissioned; the packet does not report a completed review. An [internal adversarial review](selection/F1-INTERNAL-ADVERSARIAL-REVIEW.md) answers the packet's eleven questions from the committed code, committed artifacts and upstream source, and names the one policy question it cannot answer; it is not an independent review and should not be cited as one.
 
 ## Verification and reproducibility
 
