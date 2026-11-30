@@ -10,7 +10,12 @@ import json
 import math
 from pathlib import Path
 
-from fineprint.manifest import build_manifest, sha256_json, write_manifest
+from fineprint.manifest import (
+    build_manifest,
+    display_path,
+    sha256_json,
+    write_manifest,
+)
 from fineprint.repetitions import (
     ACCEPTANCE_REPS,
     ALPHA,
@@ -141,8 +146,8 @@ def main() -> None:
     out_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
 
     manifest["outputs"] = {
-        "results": str(out_path),
-        "markdown": str(md_path),
+        "results": display_path(out_path),
+        "markdown": display_path(md_path),
         "pilot": payload["pilot"],
     }
     write_manifest(manifest_path, manifest)

@@ -34,7 +34,12 @@ for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
 import numpy as np
 
 from fineprint.diabetes_conformal import conformal_fit_eval
-from fineprint.manifest import build_manifest, sha256_json, write_manifest
+from fineprint.manifest import (
+    build_manifest,
+    display_path,
+    sha256_json,
+    write_manifest,
+)
 from fineprint.modsel import (
     conformal_rank,
     modsel_candidates,
@@ -683,8 +688,8 @@ def main() -> None:
     md_path.write_text(text, encoding="utf-8", newline="\n")
 
     manifest["outputs"] = {
-        "results": str(out_path),
-        "markdown": str(md_path),
+        "results": display_path(out_path),
+        "markdown": display_path(md_path),
         "pilot": payload["pilot"],
         "anchor_ok": anchor_ok,
     }

@@ -39,6 +39,10 @@ claims are narrower and are listed separately below.
 | `selection/MODSEL-COMPARISON.md` | `5e2776ef836511d49414daa316158ab774c36ec65b7f5f8300c7440a3690371d` | rendered comparator report; exactly `render()` of the JSON |
 | `selection/modsel-comparison-manifest.json` | `4625d845df84d5bdd714a8b109e6f9ee065c96591150141f229fdc830aea82b9` | launch-time provenance for the comparator run |
 | `selection/repetitions-manifest.json` | `405971b5afb2cef2f54145ea40b32e353e2350c5583a77ee43614d655ff3f8f9` | launch-time provenance for the gate run |
+| `selection/repetitions-rerun.json` | `873dfe57716cafb87b9dd326525b0114a337d019355c0e301258621c62fc9cfa` | second run at the same declared seed; payload identical to `repetitions.json` |
+| `selection/repetitions-rerun.md` | `17ee4f6e9e9b208099ddc928e42d72ec91e19f05a886c1c0f08896994d710387` | rendered report for the determinism rerun |
+| `selection/repetitions-rerun-manifest.json` | `1db645b061c8a67383d517c227ee9bd0517accb4e4f5f652e6182e51fe191762` | launch-time provenance for the determinism rerun |
+| `selection/f1-bound-rerun-audit.md` | `b8793c3f0a9e9b4ccdffe508045e03501b0972a207927c7279542f06974809f5` | memo: determinism rerun, the three bound re-derivations, and the recorded environment |
 | `selection/SHA256SUMS` | `8dc1cd46379495d66e4c3fc99a2f35dd02a1480ec9c9bbd68dd2e11bf5887ee9` | checksums for the selection artifacts |
 
 The comparator manifest records `dirty: true` at launch (revision `798ec00`,
@@ -64,6 +68,14 @@ Both are included so the reviewer can see exactly what was run.
   seed and 20,000 draws (0.101600), a Bonferroni t bound (0.102247), and an
   analytic independent-normal joint bound (0.101595). The last two ignore the
   pairing and are therefore conservative.
+- **Determinism.** A second run at the same declared seed base reproduced the
+  per-repetition values exactly, so the pipeline is deterministic; it is not an
+  independent replication. The manifests record a local stack slightly older
+  than `requirements.lock` (scikit-learn 1.9.0, joblib 1.5.3, pandas 3.0.5
+  versus 1.9.1, 1.6.0, 2.3.3), so the lock is not claimed to be the environment
+  that produced the numbers. The bound audit depends only on the stored
+  per-repetition values, so it is unaffected; the reviewer may wish to check
+  this.
 - **Comparator.** The same draws are replayed through `repo`, `yk` and
   `modsel`; the replayed `repo` per-repetition values equal
   `repetitions.json` exactly (max absolute difference 0.0). Width differences

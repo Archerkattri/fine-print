@@ -75,6 +75,20 @@ def sha256_json(payload) -> str:
     return hashlib.sha256(blob).hexdigest()
 
 
+def display_path(path: str | Path, root: Path | str = PROJECT_ROOT) -> str:
+    """Render an output path for a manifest without leaking an absolute home path.
+
+    Paths inside the repository become POSIX-style paths relative to its root;
+    anything outside is left absolute, because it genuinely is not in the repo.
+    """
+    path = Path(path).resolve()
+    root = Path(root).resolve()
+    try:
+        return path.relative_to(root).as_posix()
+    except ValueError:
+        return str(path)
+
+
 def build_manifest(
     *,
     command: str | list[str],

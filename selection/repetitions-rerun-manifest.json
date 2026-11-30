@@ -25,9 +25,9 @@
   },
   "extra": {},
   "outputs": {
-    "markdown": "C:\\Users\\krishi\\Documents\\research\\fine-print\\selection\\repetitions-rerun.md",
+    "markdown": "selection/repetitions-rerun.md",
     "pilot": false,
-    "results": "C:\\Users\\krishi\\Documents\\research\\fine-print\\selection\\repetitions-rerun.json"
+    "results": "selection/repetitions-rerun.json"
   },
   "packages": {
     "fine-print": "0.1.0",

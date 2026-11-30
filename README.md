@@ -56,7 +56,7 @@ The coverage intervals describe fixed splits, not uncertainty from choosing a ne
 
 ## Verification and reproducibility
 
-The [CI workflow](.github/workflows/ci.yml) runs Lean checking and axiom auditing, Python tests, and Rust formatting, linting, and compilation. **CI does not run Rust runtime tests**; run `cargo test --locked --manifest-path rust-contracts/Cargo.toml` locally for those. The ledger commands require Lean 4.34.0 via elan and Rust 1.98.1 with Cargo installed. See the [dependency lock](requirements.lock), [dataset fingerprints](selection/HASHES.md), [axiom audit](audit-logs/axiom-audit-2026-11-18.json), and [synthetic bound audit](selection/F1-BOUND-AUDIT.md).
+The [CI workflow](.github/workflows/ci.yml) runs Lean checking and axiom auditing, Python tests, and Rust formatting, linting, and compilation. **CI does not run Rust runtime tests**; run `cargo test --locked --manifest-path rust-contracts/Cargo.toml` locally for those. The ledger commands require Lean 4.34.0 via elan and Rust 1.98.1 with Cargo installed. See the [dependency lock](requirements.lock), [dataset fingerprints](selection/HASHES.md), [axiom audit](audit-logs/axiom-audit-2026-11-18.json), [synthetic bound audit](selection/F1-BOUND-AUDIT.md), and the [bound rerun and environment memo](selection/f1-bound-rerun-audit.md).
 
 ## License and citation
 

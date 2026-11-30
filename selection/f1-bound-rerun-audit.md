@@ -36,3 +36,28 @@ The three rules differ in how much dependence they assume, and that is why their
 - Repetitions use consecutive seed integers into `default_rng`, which gives independent PCG64 streams; repetitions are the independent unit.
 - Within a repetition, dev/select/calibration/final are disjoint index sets from one permutation, so calibration and final rows are exchangeable and the final rows are untouched by fitting, selection and calibration.
 - Selection scores candidates on dev+select only; calibration and final labels are never read during selection.
+
+## Determinism and the recorded environment
+
+`selection/repetitions-rerun.json` is a second run of the same command with the
+same declared seed base (20261105) and 2,000 repetitions. Its payload is
+**identical** to `selection/repetitions.json`: all four per-repetition
+miscoverage vectors match element for element and every per-scenario mean
+matches exactly. The two files differ only in JSON formatting, not in content.
+That establishes determinism of the pipeline at a fixed seed; it is not an
+independent replication, because the seeds are the same.
+
+The manifests record the environment of both runs as joblib 1.5.3, pandas
+3.0.5, scikit-learn 1.9.0, numpy 2.5.3, scipy 1.18.1, MAPIE 1.5.0, Python
+3.12.10 on Windows 11 AMD64. `requirements.lock` and `pyproject.toml` pin
+joblib 1.6.0, pandas 2.3.3 and scikit-learn 1.9.1. The recorded runs therefore
+came from a slightly older stack than the lock, and the lock should not be
+described as the environment that produced them.
+
+What this does not affect: the acceptance number is re-derived above from the
+stored per-repetition values alone, so the audit of the bound is independent of
+which of those two stacks ran it. What it does affect: a claim that the locked
+stack reproduces the exact numbers is untested. Re-running the acceptance study
+on the locked stack would test it, but that is a new run on a declared dataset
+and would need its own preregistration rather than replacing the committed
+result.
