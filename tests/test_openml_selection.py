@@ -5,6 +5,7 @@ from fineprint.openml_house import (
     OPENML_MD5,
     cache_sha256,
     load_house,
+    payload_sha256,
 )
 from fineprint.prospective import CANDIDATES, run_prospective
 
@@ -15,6 +16,7 @@ def test_house_loader_pins():
     assert meta["openml_md5"] == OPENML_MD5
     assert meta["licence"] == "Public"
     assert meta["sha256_download_bytes"] == cache_sha256()
+    assert meta["sha256_arff_payload"] == payload_sha256()
 
 
 def test_openml_record_present_and_matching():
@@ -23,7 +25,12 @@ def test_openml_record_present_and_matching():
     rec = Path(__file__).resolve().parent.parent / "selection" / "OPENML.md"
     assert rec.exists(), "run scripts/record_openml_hashes.py"
     text = rec.read_text()
-    assert OPENML_MD5 in text and cache_sha256() in text
+    # The payload hash is comparable across machines; the gzip container hash
+    # is not, so the record labels it machine-local and this test does not
+    # require the local container bytes to equal it.
+    assert OPENML_MD5 in text
+    assert payload_sha256() in text
+    assert "sha256(cached ARFF.gz container; machine-local)" in text
 
 
 def test_prospective_house_mechanics():

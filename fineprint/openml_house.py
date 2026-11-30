@@ -8,6 +8,7 @@ bytes + license + fetch time. Loader pins shape + published MD5.
 """
 from __future__ import annotations
 
+import gzip
 import hashlib
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,8 +31,23 @@ def cache_path() -> Path:
 
 
 def cache_sha256() -> str:
+    """sha256 of the cached gzip container. Machine-local: gzip framing varies."""
     h = hashlib.sha256()
     with open(cache_path(), "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def payload_sha256() -> str:
+    """sha256 of the decompressed ARFF payload.
+
+    The container bytes depend on how a client re-fetches and re-compresses the
+    file, so they are not comparable across machines. The payload is the
+    dataset, and it is what the published OpenML MD5 pins.
+    """
+    h = hashlib.sha256()
+    with gzip.open(cache_path(), "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
@@ -52,6 +68,7 @@ def load_house() -> tuple[np.ndarray, np.ndarray, dict]:
         "version": VERSION,
         "openml_md5": OPENML_MD5,
         "sha256_download_bytes": cache_sha256(),
+        "sha256_arff_payload": payload_sha256(),
         "licence": b.details.get("licence"),
         "fetch_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
