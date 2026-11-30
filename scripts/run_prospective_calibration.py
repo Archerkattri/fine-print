@@ -108,9 +108,6 @@ def seed_section(dataset: str) -> str:
               f"(n_seeds={len(seeds)})",
               ""]
     return "\n".join(lines)
-    suffix = "" if args.dataset == "diabetes" else "-HOUSE16H"
-    (ROOT / "selection" / f"PROSPECTIVE{suffix}.md").write_text(rep)
-    print(rep)
 
 
 if __name__ == "__main__":
