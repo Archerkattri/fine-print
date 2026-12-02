@@ -30,28 +30,33 @@ claims are narrower and are listed separately below.
 
 ## Artifacts
 
+Every file below is stored and checked out with LF line endings
+(`.gitattributes`), so these digests are the same on Windows, Linux and in a
+downloaded archive. Verify by hashing each file, or with the guard test
+`tests/test_packet_hashes.py`.
+
 | file | sha256 | what it contains |
 |---|---|---|
-| `selection/repetitions.json` | `357f0b3fe3210b00a007435b82323df780bd02a21852dafe2fb378724ea82c7e` | 2,000 per-repetition miscoverage values for each of the four scenarios, per-scenario summaries, the simultaneous bound |
-| `selection/REPETITIONS.md` | `9b0b3b5c866bfa69b37bc04faffae628f255b93f3dbce7723e5127cefe689122` | rendered report for the gate run |
-| `selection/F1-BOUND-AUDIT.md` | `14acdccae0c63b3a666c4fda01c321e8e2e7061bedcc714fad36a99a0d789b3e` | three independent re-derivations of the bound (different-seed bootstrap, Bonferroni t, analytic normal) |
+| `selection/repetitions.json` | `873dfe57716cafb87b9dd326525b0114a337d019355c0e301258621c62fc9cfa` | 2,000 per-repetition miscoverage values for each of the four scenarios, per-scenario summaries, the simultaneous bound |
+| `selection/REPETITIONS.md` | `250b7709ef0fcf4341458f03bec16c2294477fead0f3eba3cf8aa5fbaf596c8e` | rendered report for the gate run |
+| `selection/F1-BOUND-AUDIT.md` | `9a047c41bbaaa6877fa32cf6d860f716cb5dafdf3b6e5695ba72660c4e1567eb` | three independent re-derivations of the bound (different-seed bootstrap, Bonferroni t, analytic normal) |
 | `selection/modsel-comparison.json` | `f6bba6a3389886da0c6a4ff36d4eff3d734194699202f178f0caf0fc79223253` | per-repetition miscoverage and width for all three protocols |
 | `selection/MODSEL-COMPARISON.md` | `5e2776ef836511d49414daa316158ab774c36ec65b7f5f8300c7440a3690371d` | rendered comparator report; exactly `render()` of the JSON |
-| `selection/modsel-comparison-manifest.json` | `4625d845df84d5bdd714a8b109e6f9ee065c96591150141f229fdc830aea82b9` | launch-time provenance for the comparator run |
-| `selection/repetitions-manifest.json` | `405971b5afb2cef2f54145ea40b32e353e2350c5583a77ee43614d655ff3f8f9` | launch-time provenance for the gate run |
+| `selection/modsel-comparison-manifest.json` | `5d39cbb7b8c0f134488379a737287ee5921b81d9e27c198c0f9bb3742160cbc5` | launch-time provenance for the comparator run |
+| `selection/repetitions-manifest.json` | `3ee2dc0a8b76c6555137f7eba7de3dd32fec7d0edd8d87ea7427e2ed6aaf0432` | launch-time provenance for the gate run |
 | `selection/repetitions-rerun.json` | `873dfe57716cafb87b9dd326525b0114a337d019355c0e301258621c62fc9cfa` | second run at the same declared seed; payload identical to `repetitions.json` |
 | `selection/repetitions-rerun.md` | `17ee4f6e9e9b208099ddc928e42d72ec91e19f05a886c1c0f08896994d710387` | rendered report for the determinism rerun |
 | `selection/repetitions-rerun-manifest.json` | `1db645b061c8a67383d517c227ee9bd0517accb4e4f5f652e6182e51fe191762` | launch-time provenance for the determinism rerun |
-| `selection/repetitions-locked.json` | `357f0b3fe3210b00a007435b82323df780bd02a21852dafe2fb378724ea82c7e` | Run A: locked-stack reproduction; byte-identical to `repetitions.json` |
-| `selection/repetitions-locked.md` | `bcebaa38efc90ef4c7c04d01736aa09e07af651a4ea286d11dbcc8cb51d21d8e` | rendered Run A report; byte-identical to `REPETITIONS.md` apart from the run label |
+| `selection/repetitions-locked.json` | `873dfe57716cafb87b9dd326525b0114a337d019355c0e301258621c62fc9cfa` | Run A: locked-stack reproduction; byte-identical to `repetitions.json` |
+| `selection/repetitions-locked.md` | `43785c4d77d4c8093e5e1c1ebf54ea396ece891a7f84c6c8b3395ea236354f4d` | rendered Run A report; byte-identical to `REPETITIONS.md` apart from the run label |
 | `selection/repetitions-locked-manifest.json` | `ad95020deadaa9ce4dd8d9576543a0ec7cfc0035afaaa933828aad7a625d1b1a` | Run A launch provenance: locked versions, clean tree |
-| `selection/repetitions-replication.json` | `a93c06b271f1b8f55358d4569f95f0c28102b8aab3206f4ac34223f81d316d0d` | Run B: independent seed base 20270101, 2,000 repetitions per scenario |
-| `selection/repetitions-replication.md` | `bf95a5bdef50594bce10255006750412d5b4ece114f0b789fcf5e2f9d7dbc924` | rendered Run B report |
+| `selection/repetitions-replication.json` | `baee16ee7bee3435fbce4e1bf8d54fc02a1b42ea111b7cd297592ea4ec1cfd2e` | Run B: independent seed base 20270101, 2,000 repetitions per scenario |
+| `selection/repetitions-replication.md` | `152fef348cf0c8386da8f2a82b14159b035d4d8e1267800d9dab5af6b85b79d1` | rendered Run B report |
 | `selection/repetitions-replication-manifest.json` | `33f7a9896478e4f1d3da36f3728908890e6a74df5997d2e83946139909c746a5` | Run B launch provenance |
-| `selection/f1-robustness-results.json` | `a381bfc726a3f316d4eb48ec8bfb30fa3d3f7751b826824e33a88b5f8a6ce1ca` | payload comparison (Run A) and replication summary (Run B) |
-| `selection/F1-ROBUSTNESS-RESULTS.md` | `d1b88a2f5cd1abbd3d7ae9ac78b02763ccabe2bcab4cda3ae5c3c92af5d8a28a` | rendered robustness report |
+| `selection/f1-robustness-results.json` | `6c0ba1490353243dbc09de9768a5578843755e958f747936f71aad70d2136f1a` | payload comparison (Run A) and replication summary (Run B) |
+| `selection/F1-ROBUSTNESS-RESULTS.md` | `a2fdbb58e63d4e4fc94b177f8b078cf558365cad49794d40edcf71a9178beabe` | rendered robustness report |
 | `selection/f1-bound-rerun-audit.md` | `b8793c3f0a9e9b4ccdffe508045e03501b0972a207927c7279542f06974809f5` | memo: determinism rerun, the three bound re-derivations, and the recorded environment |
-| `selection/SHA256SUMS` | `8dc1cd46379495d66e4c3fc99a2f35dd02a1480ec9c9bbd68dd2e11bf5887ee9` | checksums for the selection artifacts |
+| `selection/SHA256SUMS` | `8dc1cd46379495d66e4c3fc99a2f35dd02a1480ec9c9bbd68dd2e11bf5887ee9` | checksums for the frozen diabetes data payload (inputs; the payload itself is generated locally, not committed) |
 
 The comparator manifest records `dirty: true` at launch (revision `798ec00`,
 `source_sha256 6cded315...`, numpy 2.5.3). It describes the launch tree, not

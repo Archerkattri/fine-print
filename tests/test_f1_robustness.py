@@ -26,7 +26,7 @@ def _sha(path: Path) -> str:
 def test_locked_run_is_byte_identical_to_the_acceptance_artifact():
     assert _sha(rob.LOCKED) == _sha(rob.ACCEPTANCE)
     assert _sha(rob.LOCKED) == (
-        "357f0b3fe3210b00a007435b82323df780bd02a21852dafe2fb378724ea82c7e")
+        "873dfe57716cafb87b9dd326525b0114a337d019355c0e301258621c62fc9cfa")
 
 
 def test_robustness_report_is_the_rendered_summary():

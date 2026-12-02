@@ -103,7 +103,7 @@ def main() -> None:
     if problems:
         Path(args.out).write_text(
             "# F1 bound audit\n\nCannot audit: " + "; ".join(problems) + "\n",
-            encoding="utf-8")
+            encoding="utf-8", newline="\n")
         raise SystemExit(1)
 
     boot = bootstrap_max_bound(arrays)
@@ -238,7 +238,8 @@ def main() -> None:
     if problems:
         lines += ["## Problems", ""] + [f"- {p}" for p in problems] + [""]
 
-    Path(args.out).write_text("\n".join(lines), encoding="utf-8")
+    Path(args.out).write_text("\n".join(lines), encoding="utf-8",
+                              newline="\n")
     print("\n".join(lines))
     if problems:
         raise SystemExit(1)

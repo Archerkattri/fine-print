@@ -217,9 +217,10 @@ def render(summary: dict) -> str:
 def main() -> None:
     summary = summarize()
     OUT_JSON.write_text(
-        json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        json.dumps(summary, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8", newline="\n")
     text = render(summary)
-    OUT_MD.write_text(text + "\n", encoding="utf-8")
+    OUT_MD.write_text(text + "\n", encoding="utf-8", newline="\n")
     print(text)
 
 

@@ -136,7 +136,8 @@ def main() -> None:
     result = audit()
     out = ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+    out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n",
+                   encoding="utf-8", newline="\n")
     print(f"wrote {out} ({result['audited']} declarations, ok={result['ok']})")
 
 

@@ -34,7 +34,8 @@ def main() -> None:
         "- rejected: OpenML 'california' (43979) is the tabular-benchmark "
         "CLASSIFICATION transform (binarized target) — unsuitable for the "
         "regression protocol.\n")
-    (ROOT / "selection" / "OPENML.md").write_text(rep, encoding="utf-8")
+    (ROOT / "selection" / "OPENML.md").write_text(
+        rep, encoding="utf-8", newline="\n")
     print(rep)
 
 

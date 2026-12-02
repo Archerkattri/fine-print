@@ -159,7 +159,7 @@ def main() -> None:
         text = render_report(
             payload, payload["scenarios"], payload["seed_base"],
             payload["simultaneous_upper_95"], label)
-        md_path.write_text(text, encoding="utf-8")
+        md_path.write_text(text, encoding="utf-8", newline="\n")
         print(text)
         print(f"\nwrote {md_path}")
         return
@@ -225,7 +225,9 @@ def main() -> None:
         "scenarios": results,
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+    out_path.write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8", newline="\n")
 
     manifest["outputs"] = {
         "results": display_path(out_path),
@@ -238,7 +240,7 @@ def main() -> None:
         "PILOT (cannot pass)" if payload["pilot"] else "acceptance")
     text = render_report(payload, results, args.seed_base, simultaneous, label)
     md_path.parent.mkdir(parents=True, exist_ok=True)
-    md_path.write_text(text, encoding="utf-8")
+    md_path.write_text(text, encoding="utf-8", newline="\n")
     print(text)
     print(f"\nwrote {out_path}\nwrote {md_path}\nwrote {manifest_path}")
 

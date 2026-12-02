@@ -51,7 +51,8 @@ def main() -> None:
         + "\n" + ci_section(args.dataset, out)
         + "\n" + seed_section(args.dataset))
     suffix = "" if args.dataset == "diabetes" else "-HOUSE16H"
-    (ROOT / "selection" / f"PROSPECTIVE{suffix}.md").write_text(rep)
+    (ROOT / "selection" / f"PROSPECTIVE{suffix}.md").write_text(
+        rep, encoding="utf-8", newline="\n")
     print(rep)
 
 

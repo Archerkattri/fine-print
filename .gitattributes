@@ -1,0 +1,6 @@
+# Hashed artifacts under selection/ are pinned by sha256 in
+# selection/EXTERNAL-REVIEW-PACKET.md. Normalize them to LF so a clone, a zip
+# download and a checkout on any platform contain the exact bytes the packet
+# hashes. Without this, the same artifact hashes differently on Windows
+# (CRLF) and Linux (LF).
+selection/** text eol=lf

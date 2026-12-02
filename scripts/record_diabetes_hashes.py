@@ -43,7 +43,8 @@ def main() -> None:
     i_cf, i_te = train_test_split(i_rest, test_size=0.5, random_state=1)
     lines.append(f"{sha_arr(i_cf)}  split/cal_indices")
     lines.append(f"{sha_arr(i_te)}  split/test_indices")
-    (SEL / "SHA256SUMS").write_text("\n".join(lines) + "\n")
+    (SEL / "SHA256SUMS").write_text("\n".join(lines) + "\n",
+                                    encoding="utf-8", newline="\n")
 
     freeze = subprocess.run([sys.executable, "-m", "pip", "freeze"],
                             capture_output=True, text=True, check=True).stdout
