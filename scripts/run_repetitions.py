@@ -16,6 +16,7 @@ from fineprint.manifest import (
     sha256_json,
     write_manifest,
 )
+from fineprint.prospective import CANDIDATES
 from fineprint.repetitions import (
     ACCEPTANCE_REPS,
     ALPHA,
@@ -60,6 +61,65 @@ def resolve_outputs(
     return out_path, md_path, manifest_path
 
 
+def format_winners(counts: dict[str, int]) -> str:
+    """Render the winner counts in candidate order.
+
+    The payload is stored with sorted keys, so a round trip through the JSON
+    would otherwise reorder this column and break render equality against the
+    report written by the original run.
+    """
+    order = {name: i for i, name in enumerate(CANDIDATES)}
+    names = sorted(counts, key=lambda k: (order.get(k, len(order)), k))
+    return "{" + ", ".join(f"'{name}': {counts[name]}" for name in names) + "}"
+
+
+def render_report(payload: dict, results: list[dict], seed_base: int,
+                  simultaneous: float, label: str) -> str:
+    """Render the markdown for one run from its stored results."""
+    lines = [
+        "# F1 repetition diagnostic",
+        "",
+        f"- alpha: {ALPHA}; acceptance repetitions: {ACCEPTANCE_REPS}; "
+        f"upper-bound limit: {UPPER_BOUND_LIMIT}",
+        f"- run: {label}",
+        f"- seed base: {seed_base}",
+        f"- simultaneous (max-statistic) 95% upper bound across scenarios: "
+        f"{'n/a' if math.isnan(simultaneous) else f'{simultaneous:.4f}'} "
+        f"-> {'pass' if payload['passes_gate'] else 'not established'}",
+        "",
+        "| scenario | reps | mean miscoverage | upper 95% (cluster) | "
+        "P(miscoverage<=alpha) upper 95% | winners | gate |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for r in results:
+        lines.append(
+            f"| {r['scenario']} | {r['reps']} | {r['mean_miscoverage']:.4f} | "
+            f"{r['cluster_upper_95']:.4f} | {r['binomial_upper_95']:.4f} | "
+            f"{format_winners(r['winners'])} | "
+            f"{'pass' if r['passes_gate'] else 'not established'} |"
+        )
+    lines += [
+        "",
+        "Repetitions are independent fresh draws; rows inside one repetition",
+        "share a fitted procedure and are not independent. The acceptance",
+        "statistic is the simultaneous max-statistic bound above: resampling",
+        "repetitions and taking the largest scenario mean gives an approximate",
+        "joint 95% bound (bootstrap percentile, 10,000 draws) on the event",
+        "that every scenario's mean miscoverage is at most the value.",
+        "Per-scenario 95% columns do not substitute for it.",
+        "The fourth column bounds P(one repetition's miscoverage <= alpha),",
+        "which for a well-calibrated procedure sits near 0.5, so a value near",
+        "0.6 is expected, not a failure and not a miscoverage bound.",
+        "",
+        "Per-repetition miscoverage values are stored in this JSON",
+        "(`scenarios[].miscoverage_per_rep`, six decimals), so the bound can be",
+        "recomputed from the artifact alone; `scripts/audit_f1_bound.py` does",
+        "that with independent methods and a different bootstrap seed.",
+        "",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--reps", type=int, default=100)
@@ -77,16 +137,38 @@ def main() -> None:
         default=None,
         help="manifest output; defaults beside --out for the same reason",
     )
+    ap.add_argument(
+        "--label",
+        default=None,
+        help="run label in the markdown; defaults to pilot/acceptance",
+    )
+    ap.add_argument(
+        "--render-only",
+        action="store_true",
+        help="rebuild the markdown from an existing --out JSON without rerunning",
+    )
     args = ap.parse_args()
+
+    out_path, md_path, manifest_path = resolve_outputs(
+        args.out, args.md, args.manifest)
+
+    if args.render_only:
+        payload = json.loads(out_path.read_text(encoding="utf-8"))
+        label = args.label or (
+            "PILOT (cannot pass)" if payload["pilot"] else "acceptance")
+        text = render_report(
+            payload, payload["scenarios"], payload["seed_base"],
+            payload["simultaneous_upper_95"], label)
+        md_path.write_text(text, encoding="utf-8")
+        print(text)
+        print(f"\nwrote {md_path}")
+        return
 
     if args.reps < 1:
         raise SystemExit("--reps must be positive")
     unknown = [s for s in args.scenario if s not in SCENARIOS]
     if unknown:
         raise SystemExit(f"unknown scenarios: {unknown}")
-
-    out_path, md_path, manifest_path = resolve_outputs(
-        args.out, args.md, args.manifest)
 
     # Capture code/environment identity before the run: the manifest must
     # describe the state that produced the numbers, not the state at exit.
@@ -152,49 +234,12 @@ def main() -> None:
     }
     write_manifest(manifest_path, manifest)
 
-    lines = [
-        "# F1 repetition diagnostic",
-        "",
-        f"- alpha: {ALPHA}; acceptance repetitions: {ACCEPTANCE_REPS}; "
-        f"upper-bound limit: {UPPER_BOUND_LIMIT}",
-        f"- run: {'PILOT (cannot pass)' if payload['pilot'] else 'acceptance'}",
-        f"- seed base: {args.seed_base}",
-        f"- simultaneous (max-statistic) 95% upper bound across scenarios: "
-        f"{'n/a' if math.isnan(simultaneous) else f'{simultaneous:.4f}'} "
-        f"-> {'pass' if payload['passes_gate'] else 'not established'}",
-        "",
-        "| scenario | reps | mean miscoverage | upper 95% (cluster) | "
-        "P(miscoverage<=alpha) upper 95% | winners | gate |",
-        "|---|---|---|---|---|---|---|",
-    ]
-    for r in results:
-        lines.append(
-            f"| {r['scenario']} | {r['reps']} | {r['mean_miscoverage']:.4f} | "
-            f"{r['cluster_upper_95']:.4f} | {r['binomial_upper_95']:.4f} | "
-            f"{r['winners']} | {'pass' if r['passes_gate'] else 'not established'} |"
-        )
-    lines += [
-        "",
-        "Repetitions are independent fresh draws; rows inside one repetition",
-        "share a fitted procedure and are not independent. The acceptance",
-        "statistic is the simultaneous max-statistic bound above: resampling",
-        "repetitions and taking the largest scenario mean gives an approximate",
-        "joint 95% bound (bootstrap percentile, 10,000 draws) on the event",
-        "that every scenario's mean miscoverage is at most the value.",
-        "Per-scenario 95% columns do not substitute for it.",
-        "The fourth column bounds P(one repetition's miscoverage <= alpha),",
-        "which for a well-calibrated procedure sits near 0.5, so a value near",
-        "0.6 is expected, not a failure and not a miscoverage bound.",
-        "",
-        "Per-repetition miscoverage values are stored in this JSON",
-        "(`scenarios[].miscoverage_per_rep`, six decimals), so the bound can be",
-        "recomputed from the artifact alone; `scripts/audit_f1_bound.py` does",
-        "that with independent methods and a different bootstrap seed.",
-        "",
-    ]
+    label = args.label or (
+        "PILOT (cannot pass)" if payload["pilot"] else "acceptance")
+    text = render_report(payload, results, args.seed_base, simultaneous, label)
     md_path.parent.mkdir(parents=True, exist_ok=True)
-    md_path.write_text("\n".join(lines) + "\n")
-    print("\n".join(lines))
+    md_path.write_text(text, encoding="utf-8")
+    print(text)
     print(f"\nwrote {out_path}\nwrote {md_path}\nwrote {manifest_path}")
 
 

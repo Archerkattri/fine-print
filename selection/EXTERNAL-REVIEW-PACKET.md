@@ -42,6 +42,14 @@ claims are narrower and are listed separately below.
 | `selection/repetitions-rerun.json` | `873dfe57716cafb87b9dd326525b0114a337d019355c0e301258621c62fc9cfa` | second run at the same declared seed; payload identical to `repetitions.json` |
 | `selection/repetitions-rerun.md` | `17ee4f6e9e9b208099ddc928e42d72ec91e19f05a886c1c0f08896994d710387` | rendered report for the determinism rerun |
 | `selection/repetitions-rerun-manifest.json` | `1db645b061c8a67383d517c227ee9bd0517accb4e4f5f652e6182e51fe191762` | launch-time provenance for the determinism rerun |
+| `selection/repetitions-locked.json` | `357f0b3fe3210b00a007435b82323df780bd02a21852dafe2fb378724ea82c7e` | Run A: locked-stack reproduction; byte-identical to `repetitions.json` |
+| `selection/repetitions-locked.md` | `bcebaa38efc90ef4c7c04d01736aa09e07af651a4ea286d11dbcc8cb51d21d8e` | rendered Run A report; byte-identical to `REPETITIONS.md` apart from the run label |
+| `selection/repetitions-locked-manifest.json` | `ad95020deadaa9ce4dd8d9576543a0ec7cfc0035afaaa933828aad7a625d1b1a` | Run A launch provenance: locked versions, clean tree |
+| `selection/repetitions-replication.json` | `a93c06b271f1b8f55358d4569f95f0c28102b8aab3206f4ac34223f81d316d0d` | Run B: independent seed base 20270101, 2,000 repetitions per scenario |
+| `selection/repetitions-replication.md` | `bf95a5bdef50594bce10255006750412d5b4ece114f0b789fcf5e2f9d7dbc924` | rendered Run B report |
+| `selection/repetitions-replication-manifest.json` | `33f7a9896478e4f1d3da36f3728908890e6a74df5997d2e83946139909c746a5` | Run B launch provenance |
+| `selection/f1-robustness-results.json` | `a381bfc726a3f316d4eb48ec8bfb30fa3d3f7751b826824e33a88b5f8a6ce1ca` | payload comparison (Run A) and replication summary (Run B) |
+| `selection/F1-ROBUSTNESS-RESULTS.md` | `d1b88a2f5cd1abbd3d7ae9ac78b02763ccabe2bcab4cda3ae5c3c92af5d8a28a` | rendered robustness report |
 | `selection/f1-bound-rerun-audit.md` | `b8793c3f0a9e9b4ccdffe508045e03501b0972a207927c7279542f06974809f5` | memo: determinism rerun, the three bound re-derivations, and the recorded environment |
 | `selection/SHA256SUMS` | `8dc1cd46379495d66e4c3fc99a2f35dd02a1480ec9c9bbd68dd2e11bf5887ee9` | checksums for the selection artifacts |
 
@@ -49,6 +57,21 @@ The comparator manifest records `dirty: true` at launch (revision `798ec00`,
 `source_sha256 6cded315...`, numpy 2.5.3). It describes the launch tree, not
 the current `HEAD`; the gate run's own manifest is `repetitions-manifest.json`.
 Both are included so the reviewer can see exactly what was run.
+
+The gate manifest also records `dirty: true` as it was launched (revision
+`2e5f1ac`, `source_sha256 952628877...`, scikit-learn 1.9.0). That means the
+acceptance run was produced with uncommitted changes under `fineprint/` or
+`scripts/`; the source digest identifies the exact files even though no commit
+carries them. The locked-stack run (Run A, `selection/repetitions-locked.json`)
+is a clean rerun that records a commit revision and no dirty flag, and the
+payload comparison is recorded in `selection/F1-ROBUSTNESS-RESULTS.md`.
+
+The two preregistered robustness runs are summarized there. Run A reproduced
+the acceptance JSON byte for byte under the pinned stack (scikit-learn 1.9.1,
+joblib 1.6.0, pandas 2.3.3) from a clean tree. Run B, the independent seed base
+20270101, gives a simultaneous bound of 0.101075 and no scenario mean shifts by
+more than 1.6 standard errors against the acceptance run. Neither run replaces
+the acceptance artifact.
 
 ## Design summary
 
@@ -170,7 +193,9 @@ python scripts/f1_modsel_comparison.py --render-only   # markdown from JSON
 ```
 
 `scripts/run_repetitions.py` regenerates the gate artifact (2,000 repetitions
-per scenario; expect roughly the runtime recorded in `REPETITIONS.md`).
+per scenario, scenarios run sequentially). Expect a long run: tens of minutes to
+a few hours depending on the machine. The manifest records the start time and
+the environment, not the duration.
 `scripts/f1_modsel_comparison.py` regenerates the comparator artifact without
 `--render-only`.
 

@@ -1,0 +1,104 @@
+{
+  "acceptance_artifact": "selection/repetitions.json",
+  "preregistration": "selection/F1-ROBUSTNESS-PREREGISTRATION.md",
+  "run_a": {
+    "acceptance_bound": 0.101575,
+    "description": "locked stack, acceptance seeds",
+    "differences": [],
+    "identical": true,
+    "locked_bound": 0.101575,
+    "manifest": {
+      "dirty": false,
+      "packages": {
+        "fine-print": "0.1.0",
+        "joblib": "1.6.0",
+        "mapie": "1.5.0",
+        "numpy": "2.5.3",
+        "pandas": "2.3.3",
+        "scikit-learn": "1.9.1",
+        "scipy": "1.18.1"
+      },
+      "python": "3.12.10",
+      "revision": "11b566b955e0c7a242cde083995bae0ddc0a2212"
+    },
+    "n_differences": 0,
+    "per_scenario": {
+      "heavytail_n1000": {
+        "length": 2000,
+        "max_abs_difference": 0.0,
+        "n_differing": 0
+      },
+      "hetero_n500": {
+        "length": 2000,
+        "max_abs_difference": 0.0,
+        "n_differing": 0
+      },
+      "linear_n500": {
+        "length": 2000,
+        "max_abs_difference": 0.0,
+        "n_differing": 0
+      },
+      "nonlinear_n200": {
+        "length": 2000,
+        "max_abs_difference": 0.0,
+        "n_differing": 0
+      }
+    }
+  },
+  "run_b": {
+    "bound": 0.10107499999999998,
+    "description": "locked stack, independent seed base",
+    "exceeds_limit": false,
+    "limit": 0.12,
+    "manifest": {
+      "dirty": false,
+      "packages": {
+        "fine-print": "0.1.0",
+        "joblib": "1.6.0",
+        "mapie": "1.5.0",
+        "numpy": "2.5.3",
+        "pandas": "2.3.3",
+        "scikit-learn": "1.9.1",
+        "scipy": "1.18.1"
+      },
+      "python": "3.12.10",
+      "revision": "11b566b955e0c7a242cde083995bae0ddc0a2212"
+    },
+    "scenario_shifts": {
+      "heavytail_n1000": {
+        "acceptance_mean": 0.09995749999999998,
+        "delta": -0.00015749999999999098,
+        "delta_over_se": -0.16294559202028933,
+        "replication_cluster_upper_95": 0.10090249999999999,
+        "replication_mean": 0.09979999999999999,
+        "se_delta": 0.0009665803047951106
+      },
+      "hetero_n500": {
+        "acceptance_mean": 0.09840499999999999,
+        "delta": 0.00016499999999999848,
+        "delta_over_se": 0.1265927952426653,
+        "replication_cluster_upper_95": 0.100055,
+        "replication_mean": 0.09856999999999999,
+        "se_delta": 0.001303391711066262
+      },
+      "linear_n500": {
+        "acceptance_mean": 0.09912,
+        "delta": 4.999999999999449e-05,
+        "delta_over_se": 0.037519753806503416,
+        "replication_cluster_upper_95": 0.100715,
+        "replication_mean": 0.09917,
+        "se_delta": 0.0013326313455534412
+      },
+      "nonlinear_n200": {
+        "acceptance_mean": 0.098975,
+        "delta": -0.0031124999999999903,
+        "delta_over_se": -1.5215135641915851,
+        "replication_cluster_upper_95": 0.09815,
+        "replication_mean": 0.0958625,
+        "se_delta": 0.002045660369550325
+      }
+    },
+    "seed_base": 20270101
+  },
+  "status": "robustness checks, not the acceptance run"
+}

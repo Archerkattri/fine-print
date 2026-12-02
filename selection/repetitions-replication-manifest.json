@@ -1,0 +1,51 @@
+{
+  "argv": [
+    "scripts/run_repetitions.py",
+    "--reps",
+    "2000",
+    "--seed-base",
+    "20270101",
+    "--out",
+    "selection/repetitions-replication.json",
+    "--md",
+    "selection/repetitions-replication.md",
+    "--manifest",
+    "selection/repetitions-replication-manifest.json"
+  ],
+  "code": {
+    "dirty": false,
+    "n_source_files": 8,
+    "revision": "11b566b955e0c7a242cde083995bae0ddc0a2212",
+    "source_sha256": "163f38145b9c5bae6345a7b6db66d7bc73d5be3d1a9ef58077dc23627b6ecc73"
+  },
+  "command": "python scripts/run_repetitions.py --reps 2000",
+  "created_utc": "2026-11-30T19:27:20+00:00",
+  "datasets": {
+    "scenarios": "f52a30bdc902b5b3f5559e97f3dfb269d3f7937beeab0344ff7854020a0a14bd"
+  },
+  "extra": {},
+  "outputs": {
+    "markdown": "selection/repetitions-replication.md",
+    "pilot": false,
+    "results": "selection/repetitions-replication.json"
+  },
+  "packages": {
+    "fine-print": "0.1.0",
+    "joblib": "1.6.0",
+    "mapie": "1.5.0",
+    "numpy": "2.5.3",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1"
+  },
+  "platform": {
+    "machine": "AMD64",
+    "release": "11",
+    "system": "Windows"
+  },
+  "python": "3.12.10",
+  "schema_version": 1,
+  "seeds": {
+    "seed_base": 20270101
+  }
+}

@@ -170,7 +170,7 @@ any single one. Under that framing, per-claim intervals without a family-wise
 adjustment are adequate. If any of these numbers were promoted to a gate, the
 four scenario claims would need a simultaneous bound, exactly as F1 has.
 
-## 11. Reproducibility — sound, with two limits named
+## 11. Reproducibility — sound; the two named limits are now measured
 
 Per-repetition miscoverage is stored for all 2,000 repetitions in each of the
 four scenarios, so the bound is recomputable from the artifact alone; the
@@ -180,8 +180,19 @@ the pipeline is deterministic.
 
 Limits: the recorded runs used an older local stack than `requirements.lock`
 (scikit-learn 1.9.0 / joblib 1.5.3 / pandas 3.0.5 versus 1.9.1 / 1.6.0 / 2.3.3),
-and the only repetition study uses one seed base. Both are addressed by the
-preregistered robustness runs in `F1-ROBUSTNESS-PREREGISTRATION.md`.
+and the only repetition study used one seed base.
+
+One provenance detail the reviewer will see: `selection/repetitions-manifest.json`
+records `code.dirty: true`, so the acceptance run was launched with uncommitted
+changes under `fineprint/` or `scripts/`. The manifest's `source_sha256` pins
+the exact sources; the commit does not.
+
+Both limits were addressed by the preregistered robustness runs
+(`F1-ROBUSTNESS-PREREGISTRATION.md`, results in `F1-ROBUSTNESS-RESULTS.md`):
+Run A reproduced the acceptance JSON byte for byte on the pinned stack from a
+clean tree, and Run B, an independent seed base 20270101, gave a simultaneous
+bound of 0.101075 with no scenario mean shifted by more than 1.6 standard
+errors. Neither run replaces the acceptance artifact.
 
 ## What I could not settle
 
