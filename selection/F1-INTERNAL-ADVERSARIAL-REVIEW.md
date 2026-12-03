@@ -54,11 +54,18 @@ scenarios" is a statement about the average behaviour of the procedure across
 repetitions. It is not a per-dataset or conditional-coverage claim, and the
 artifact and README say so. The 0.02 margin over alpha is a tolerance choice,
 not a derived quantity; the observed largest scenario mean is 0.099957, so the
-procedure is calibrated rather than conservative, and the limit sits about 13
-sampling standard errors above the estimate.
+procedure is calibrated rather than conservative, and the limit sits about 12
+standard errors above the bound, taking the largest per-scenario standard error
+(0.0015) as the yardstick.
 
-Judgement I cannot make: whether 0.02 is the right tolerance for a release
-claim. That is a policy decision, and the packet should ask for it explicitly.
+Owner decision (2 December 2026): 0.02 is ratified as the release tolerance.
+The evidence supports the choice as conservative rather than uniquely best: the
+simultaneous bound is 0.101575, so any limit from 0.102247 (the widest
+cross-check) to 0.12 gives the same pass, and the gate would only fail if the
+tolerance were below 0.0023. The tolerance itself is a release risk budget, not
+an estimable quantity, so no experiment can rank candidate values; what testing
+can show is that 0.02 does not manufacture the pass. The reviewer is asked to
+check that reasoning rather than choose the number.
 
 ## 4. Cross-checks — sound
 
@@ -194,18 +201,18 @@ clean tree, and Run B, an independent seed base 20270101, gave a simultaneous
 bound of 0.101075 with no scenario mean shifted by more than 1.6 standard
 errors. Neither run replaces the acceptance artifact.
 
-## What I could not settle
+## What the owner settled
 
-- Whether a 0.02 margin over alpha is the right release tolerance (question 3).
-  That is a policy decision and the packet should ask for it explicitly.
+- The 0.02 margin over alpha (question 3). Owner decision, 2 December 2026:
+  ratified as the release tolerance. The data make it conservative, not
+  uniquely best; the reasoning is in section 3.
 
-That is the only question left open. Question 5 is answered from the installed
-MAPIE 1.5.0 source (section 5) and question 6 from the authors' reference
-implementation (section 6). Both are source inspections by the author's
-tooling, not independent audits, so a reviewer should still confirm them, but
-they no longer need to be answered from scratch.
+That was the only question the internal review could not answer. Question 5 is
+answered from the installed MAPIE 1.5.0 source (section 5) and question 6 from
+the authors' reference implementation (section 6). Both are source inspections
+by the author's tooling, not independent audits, so a reviewer should still
+confirm them, but they no longer need to be answered from scratch.
 
-The packet therefore remains open for one substantive reason: the tolerance is
-a policy choice that only a reviewer or the owner can ratify. Everything else
-is instrumented by committed code, committed artifacts, or readable upstream
-source.
+The packet therefore has no open engineering question. The independent review
+is still outstanding: it is a signature from a named statistician, not a
+missing analysis.

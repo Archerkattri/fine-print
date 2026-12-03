@@ -152,6 +152,16 @@ Please answer each explicitly, and say where you disagree.
    a defensible gate, given that it is a statement about the procedure's
    average behaviour rather than a per-dataset guarantee? Is the 0.12 limit
    justified relative to the 0.02 margin over alpha?
+
+   *Owner decision (2 December 2026).* The 0.02 margin is ratified as the
+   release tolerance. It was predeclared and is not load-bearing for this run:
+   the simultaneous bound is 0.101575, so every limit from 0.102247 (the widest
+   of the three cross-checks) to 0.12 gives the same pass, and 0.12 sits 0.0184
+   above the observed bound. The tolerance is a release risk budget - how much
+   worse than nominal the procedure may be and still ship - not an estimable
+   quantity, so no experiment can rank candidate values. The data show that
+   0.02 is conservative for this procedure, not that it is uniquely best. The
+   reviewer is asked to check that reasoning.
 4. **Cross-checks.** Are the Bonferroni-t and analytic-normal bounds computed
    correctly, and is it right to treat them as conservative because they
    ignore the pairing? Is there a better dependence-aware cross-check?
@@ -192,7 +202,7 @@ git clone https://github.com/Archerkattri/fine-print.git
 cd fine-print
 git checkout <commit recorded in the review request>
 python -m pip install -e ".[test]"
-python -m pytest tests/ -q                     # 41 tests at the time of writing
+python -m pytest tests/ -q                     # 54 tests at the time of writing
 python scripts/audit_f1_bound.py               # re-derive the bound; exit 0
 python scripts/f1_modsel_comparison.py --render-only   # markdown from JSON
 ```
@@ -239,5 +249,5 @@ redo them; they are not a substitute for the reviewer's own judgement.
   approximation, so the set is conservative rather than anti-conservative.
 
 The full internal write-up, including the ten questions it judges settled or
-settled with a caveat, and the one policy question it cannot answer, is
-`selection/F1-INTERNAL-ADVERSARIAL-REVIEW.md`.
+settled with a caveat, and the one policy question the owner settled on
+2 December 2026, is `selection/F1-INTERNAL-ADVERSARIAL-REVIEW.md`.
