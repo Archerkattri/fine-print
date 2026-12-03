@@ -52,20 +52,20 @@ acceptance statistic, and it is not presented as one.
 "Mean miscoverage at most 0.12 at alpha 0.10, simultaneously over four fixed
 scenarios" is a statement about the average behaviour of the procedure across
 repetitions. It is not a per-dataset or conditional-coverage claim, and the
-artifact and README say so. The 0.02 margin over alpha is a tolerance choice,
-not a derived quantity; the observed largest scenario mean is 0.099957, so the
-procedure is calibrated rather than conservative, and the limit sits about 12
-standard errors above the bound, taking the largest per-scenario standard error
-(0.0015) as the yardstick.
+artifact and README say so. The 0.12 limit is a tolerance choice, not a derived
+quantity; the observed largest scenario mean is 0.099957, so the procedure is
+calibrated rather than conservative. The release claim uses a tighter,
+derived tolerance, given below.
 
-Owner decision (2 December 2026): 0.02 is ratified as the release tolerance.
-The evidence supports the choice as conservative rather than uniquely best: the
-simultaneous bound is 0.101575, so any limit from 0.102247 (the widest
-cross-check) to 0.12 gives the same pass, and the gate would only fail if the
-tolerance were below 0.0023. The tolerance itself is a release risk budget, not
-an estimable quantity, so no experiment can rank candidate values; what testing
-can show is that 0.02 does not manufacture the pass. The reviewer is asked to
-check that reasoning rather than choose the number.
+Owner decision (3 December 2026): the preregistered gate stays at 0.12 and
+passed, and is not re-scored. For the release claim the tolerance is 0.005
+(mean miscoverage at most 0.105), the smallest 0.001-grid value that puts the
+limit at least three bootstrap standard errors above the widest of the three
+bound re-derivations: 0.102247 + 3 x 0.000710 = 0.104377. The bootstrap
+standard deviation of the simultaneous statistic is 0.00071 (10,000 paired
+draws, seed 12345). The tightening is post-hoc and labelled as such; it cannot
+loosen the gate, and the preregistered decision remains the recorded
+acceptance. The reviewer is asked whether that derivation is sound.
 
 ## 4. Cross-checks — sound
 
@@ -203,9 +203,11 @@ errors. Neither run replaces the acceptance artifact.
 
 ## What the owner settled
 
-- The 0.02 margin over alpha (question 3). Owner decision, 2 December 2026:
-  ratified as the release tolerance. The data make it conservative, not
-  uniquely best; the reasoning is in section 3.
+- The tolerance over alpha (question 3). Owner decision, 3 December 2026: the
+  preregistered 0.12 gate stands and passed; the release claim uses a derived
+  0.005 tolerance (0.105), the tightest 0.001-grid value with three bootstrap
+  standard errors of headroom above the widest cross-check. Reasoning in
+  section 3.
 
 That was the only question the internal review could not answer. Question 5 is
 answered from the installed MAPIE 1.5.0 source (section 5) and question 6 from

@@ -117,9 +117,10 @@ the acceptance artifact.
 - It is not a per-dataset guarantee, not a conditional-coverage claim, not a
   statement about distribution shift, and not a claim about the next dataset.
 - The point estimates sit at or just below alpha, so the procedure is
-  calibrated rather than conservative; the margin to 0.12 is large because
-  the limit is 0.02 above alpha while the sampling error at 2,000 repetitions
-  is about 0.0015.
+  calibrated rather than conservative; the preregistered 0.12 limit is 0.02
+  above alpha and the release claim of 0.105 is 0.005 above it, both well
+  outside the sampling error at 2,000 repetitions (about 0.0015 per scenario
+  mean, and 0.00071 for the simultaneous statistic itself).
 
 ## Comparator claims (separate from the gate)
 
@@ -150,18 +151,21 @@ Please answer each explicitly, and say where you disagree.
    miscoverage values (step `1/n_test`)?
 3. **Acceptance criterion.** Is "mean miscoverage at most 0.12 at alpha 0.10"
    a defensible gate, given that it is a statement about the procedure's
-   average behaviour rather than a per-dataset guarantee? Is the 0.12 limit
-   justified relative to the 0.02 margin over alpha?
+   average behaviour rather than a per-dataset guarantee? The 0.12 limit is the
+   preregistered gate; the release claim is stated at 0.105 below. Is the gate
+   defensible, and is the derivation below sound?
 
-   *Owner decision (2 December 2026).* The 0.02 margin is ratified as the
-   release tolerance. It was predeclared and is not load-bearing for this run:
-   the simultaneous bound is 0.101575, so every limit from 0.102247 (the widest
-   of the three cross-checks) to 0.12 gives the same pass, and 0.12 sits 0.0184
-   above the observed bound. The tolerance is a release risk budget - how much
-   worse than nominal the procedure may be and still ship - not an estimable
-   quantity, so no experiment can rank candidate values. The data show that
-   0.02 is conservative for this procedure, not that it is uniquely best. The
-   reviewer is asked to check that reasoning.
+   *Owner decision (3 December 2026).* The preregistered gate stays at 0.12 and
+   passed; it is not re-run or re-scored. For the release claim the owner uses a
+   tighter tolerance, 0.005 (mean miscoverage at most 0.105), because the same
+   artifact clears it under all three bound re-derivations (widest 0.102247) and
+   0.105 is the smallest 0.001-grid value that puts the limit at least three
+   bootstrap standard errors above that widest bound (0.102247 + 3 x 0.000710 =
+   0.104377). The paired bootstrap standard deviation of the simultaneous
+   statistic is 0.00071 (10,000 draws, seed 12345). The tightening is post-hoc
+   and labelled as such: it cannot loosen the gate, and the preregistered 0.12
+   decision remains the recorded acceptance. The reviewer is asked whether this
+   derivation is sound.
 4. **Cross-checks.** Are the Bonferroni-t and analytic-normal bounds computed
    correctly, and is it right to treat them as conservative because they
    ignore the pairing? Is there a better dependence-aware cross-check?
